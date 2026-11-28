@@ -110,11 +110,6 @@ export function RestaurantsPage() {
   };
   const fromServer = (res) => (res && typeof res === 'object' && !Array.isArray(res) ? res : {});
 
-  const toggleActive = (r) => act(r, async () => {
-    await adminApi.updateRestaurant(r._id, { isActive: !r.isActive });
-    patchRow(r._id, { isActive: !r.isActive });
-  });
-
   const toggleBlock = async (r) => {
     const action = r.isBlocked ? 'blokdan chiqarish' : 'BLOKLASH';
     const warn = r.isBlocked ? '' : ' Bloklansa mijozlarga taomlari bilan ko‘rinmaydi.';
@@ -128,7 +123,7 @@ export function RestaurantsPage() {
   /*
    * VAQTINCHA YOPISH (Lokma admini): taomlar mijozga ko'rinib turadi, lekin buyurtma ham, stol bron ham
    * qabul qilinmaydi. Sabab ixtiyoriy (80 belgigacha) — kartada "Yopiq · sabab" ko'rinadi.
-   * "Faol/Yashirin" (play/stop) tugmasidan FARQI: u restoranni mijozlardan butunlay yashiradi.
+   * "Faol/Bloklash'dan FARQI: bloklash restoranni mijozlardan butunlay yashiradi.
    */
   const toggleClosure = async (r) => {
     if (r.manualClosed) {
@@ -410,12 +405,13 @@ export function RestaurantsPage() {
               <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:flex-none">
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => toggleActive(r)}
-                    title={r.isActive ? 'Mijozlardan yashirish (nofaol qilish)' : 'Mijozlarga ko‘rsatish (faol qilish)'}
-                    className={`h-11 px-3 rounded-xl border text-sm font-medium flex items-center justify-center gap-2 active:scale-[.98] transition ${r.isActive ? 'border-line text-ink hover:bg-canvas' : 'border-green-300 bg-green-50 text-green-700'}`}
+                    onClick={() => toggleBlock(r)}
+                    title={r.isBlocked ? 'Blokdan chiqarish' : 'Bloklash'}
+                    data-testid="block-btn"
+                    className={`h-11 px-3 rounded-xl border text-sm font-medium flex items-center justify-center gap-2 active:scale-[.98] transition ${r.isBlocked ? 'border-red-300 bg-red-50 text-red-600' : 'border-line text-ink hover:bg-canvas'}`}
                   >
-                    <i className={`ti ${r.isActive ? 'ti-player-stop' : 'ti-player-play'} text-base`} />
-                    {r.isActive ? 'Yashirish' : 'Ko‘rsatish'}
+                    <i className={`ti ${r.isBlocked ? 'ti-ban' : 'ti-shield-x'} text-base`} />
+                    {r.isBlocked ? 'Blokdan chiqarish' : 'Bloklash'}
                   </button>
                   <button
                     onClick={() => toggleClosure(r)}
@@ -428,15 +424,7 @@ export function RestaurantsPage() {
                     {r.manualClosed ? 'Ochish' : 'Yopish'}
                   </button>
                 </div>
-                <div className="grid grid-cols-4 gap-2 lg:flex">
-                  <button
-                    onClick={() => toggleBlock(r)}
-                    title={r.isBlocked ? 'Blokdan chiqarish' : 'Bloklash'}
-                    aria-label={r.isBlocked ? 'Blokdan chiqarish' : 'Bloklash'}
-                    className={`h-11 lg:w-11 rounded-xl border flex items-center justify-center active:scale-[.98] transition ${r.isBlocked ? 'border-red-300 bg-red-50 text-red-600' : 'border-line hover:bg-canvas text-muted'}`}
-                  >
-                    <i className={`ti ${r.isBlocked ? 'ti-ban' : 'ti-shield-x'} text-lg`} />
-                  </button>
+                <div className="grid grid-cols-3 gap-2 lg:flex">
                   <button
                     onClick={() => navigate(`/restaurants/${r._id}/settings`)}
                     title="Sozlamalar (ish tartibi, xizmat haqi, bron)"
