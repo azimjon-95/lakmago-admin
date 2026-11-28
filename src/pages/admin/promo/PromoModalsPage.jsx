@@ -3,6 +3,7 @@ import { adminApi } from '@/api';
 import { ImageUpload } from '@/components/ImageUpload';
 import { confirm, confirmDelete } from '@/components/ui/confirm';
 import { PromoCard, ensurePromoFont } from './PromoCard';
+import { PromoBanner } from './PromoBanner';
 
 /*
  * ═══ REKLAMA OYNALARI — ADMIN BOSHQARUVI ═══
@@ -20,13 +21,32 @@ const TEMPLATES = [
 const INSTALL = '__install_app__';
 const LINKS = [['', 'Faqat yopiladi'], ['/', 'Bosh sahifa'], ['/market', 'Market'], [INSTALL, 'Ilovani yuklab olish (App Store / Google Play)'], ['custom', 'Boshqa havola']];
 // Kimga ko'rinadi (server services/promoModals.js audienceMatches). Ilovaning eski versiyalari faqat "Hammaga"ni ko'radi.
-const AUDIENCES = [['all', 'Hammaga'], ['not_app', 'Sayt va Telegram (ilovasizlar)'], ['app', 'Faqat ilovada'], ['telegram', 'Faqat Telegram'], ['web', 'Faqat sayt']];
-const AUDIENCE_SHORT = { all: '', not_app: 'Ilovasizlarga', app: 'Faqat ilovada', telegram: 'Telegram', web: 'Sayt' };
-const MAX_ACTIVE = 5;
+const AUDIENCES = [['all', 'Hammaga'], ['not_app', 'Sayt va Telegram (ilovasizlar)'], ['app', 'Ilova (iOS va Android)'], ['ios', 'Faqat iOS'], ['android', 'Faqat Android'], ['telegram', 'Faqat Telegram Mini App'], ['web', 'Faqat sayt']];
+const AUDIENCE_SHORT = { all: '', not_app: 'Ilovasizlarga', app: 'Ilovada', ios: 'iOS', android: 'Android', telegram: 'Telegram', web: 'Sayt' };
+const CUSTOMERS = [['all', 'Barcha mijozlar'], ['new', 'Yangi mijozlar (hali buyurtma bermagan)'], ['existing', 'Mavjud mijozlar (buyurtma bergan)']];
+const CUSTOMER_SHORT = { new: 'Yangi mijoz', existing: 'Mavjud mijoz' };
+// Server services/promoModals.js FORMATS bilan bir xil
+const FORMATS = [
+  ['center', 'Markaziy oyna', 'ti-layout-board', 'Katta aksiyalar, yangiliklar. Ekran markazida, orqa fon xiralashadi.'],
+  ['sheet', 'Pastdan chiqadigan', 'ti-layout-bottombar', 'Kupon, bepul yetkazish. Pastga surib yopiladi.'],
+  ['fullscreen', 'To‘liq ekran', 'ti-maximize', 'Bayram, Black Friday, katta kampaniya.'],
+  ['floating', 'Suzuvchi banner', 'ti-message-circle', 'Doimiy aksiya, promokod. Interfeysni to‘smaydi.'],
+  ['inline', 'Bosh sahifa ichida', 'ti-layout-list', 'Modal emas: sahifa tarkibida turadi.'],
+];
+const FORMAT_SHORT = Object.fromEntries(FORMATS.map(([k, l]) => [k, l]));
+const ANIM_PRESETS = [
+  ['soft', 'Yumshoq (tavsiya)', 'Scale + fade, orqa fon xiralashadi'],
+  ['spring', 'Prujinali', 'Biroz “sakrab” to‘xtaydi'],
+  ['minimal', 'Minimal', 'Faqat so‘nish — eng yengil'],
+  ['genie', 'Genie (eski)', 'Pastdan voronka bo‘lib chiqadi'],
+];
+const ANIM_DEFAULT = { preset: 'soft', openMs: 400, closeMs: 260, blur: 8, overlay: 0.5, stagger: 60 };
+const LIMITS_DEFAULT = { session: 1, day: 0, week: 0, reshowDays: 0 };
+const MAX_ACTIVE = 10;
 const LIMIT = { title: 90, footer: 70 };
 const visibleLen = (s) => String(s || '').replace(/\*/g, '').length;
 
-const EMPTY = { template: 'brush', title: '', footer: '', imageUrl: '', link: '', active: false, frequency: 'daily', startsAt: '', endsAt: '', audience: 'all', cta: 'link', buttons: [] };
+const EMPTY = { template: 'brush', title: '', footer: '', imageUrl: '', link: '', active: false, frequency: 'daily', startsAt: '', endsAt: '', audience: 'all', cta: 'link', buttons: [], format: 'center', showClose: true, backdropClose: false, priority: 0, customer: 'all', delaySec: 2, limits: { ...LIMITS_DEFAULT }, anim: { ...ANIM_DEFAULT } };
 
 const BTN = { label: 24, max: 2 };
 const LINK_RE = /^(\/(?!\/)\S*|https:\/\/\S+)$/;
@@ -84,7 +104,7 @@ export function PromoModalsPage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-ink">Reklama oynalari</h1>
-          <p className="mt-0.5 max-w-xl text-sm text-muted">Mijoz ilovani ochib, bosh sahifaga kirganda faol oynalar shu tartibda birin-ketin chiqadi. Har bir oyna mijozga kuniga bir marta ko‘rinadi.</p>
+          <p className="mt-0.5 max-w-xl text-sm text-muted">Reklama 5 xil formatda chiqadi: markaziy oyna, pastdan chiqadigan, to‘liq ekran, suzuvchi banner va bosh sahifa ichidagi. Bir vaqtda mijozga faqat bitta oyna ko‘rsatiladi; chastota va targeting har bir reklama uchun alohida.</p>
         </div>
         <button onClick={() => setEdit({ ...EMPTY })} className="rounded-xl bg-brand-400 px-4 py-2.5 text-sm font-semibold text-brand-text active:opacity-80">
           <i className="ti ti-plus" /> Yangi oyna
@@ -106,7 +126,6 @@ export function PromoModalsPage() {
         <ol className="grid gap-3">
           {items.map((p, i) => {
             const [label, cls] = statusOf(p);
-            const shown = p.stats?.shown || 0; const clicked = p.stats?.clicked || 0;
             return (
               <li key={p.id} className={`flex gap-3 rounded-2xl border bg-surface p-3 ${p.active ? 'border-line' : 'border-line opacity-80'}`}>
                 <button onClick={() => setEdit({ ...p, startsAt: toLocal(p.startsAt), endsAt: toLocal(p.endsAt) })} className="w-[104px] flex-none sm:w-[128px]" aria-label="Tahrirlash">
@@ -121,13 +140,15 @@ export function PromoModalsPage() {
                   {p.footer && <p className="line-clamp-1 text-xs text-muted">{p.footer.replace(/\*/g, '')}</p>}
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className={`rounded-full px-2 py-0.5 font-medium ${cls}`}>{label}</span>
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-muted">{p.frequency === 'once' ? 'Faqat bir marta' : 'Kuniga bir marta'}</span>
+                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">{FORMAT_SHORT[p.format || 'center']}</span>
+                    <span className="rounded-full bg-canvas px-2 py-0.5 text-muted">{p.frequency === 'once' ? 'Faqat bir marta' : p.frequency === 'custom' ? 'Maxsus chastota' : 'Kuniga bir marta'}</span>
+                    {CUSTOMER_SHORT[p.customer] && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">{CUSTOMER_SHORT[p.customer]}</span>}
                     {AUDIENCE_SHORT[p.audience || 'all'] && <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-700">{AUDIENCE_SHORT[p.audience]}</span>}
                     {(p.buttons || []).length > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">{p.buttons.length} ta tugma</span>}
                     {p.cta === 'install_app' && <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700">Ilovani yuklash</span>}
-                    <span className="text-muted">Ko‘rildi {shown}{(p.link || (p.buttons || []).length) ? ` · bosildi ${clicked}${shown ? ` (${Math.round((clicked / shown) * 100)}%)` : ''}` : ''}</span>
                     {(p.buttons || []).length > 0 && <span className="text-muted">({p.buttons.map((b) => `${b.label}: ${b.clicks || 0}`).join(' · ')})</span>}
                   </div>
+                  <Stats p={p} />
                   <div className="mt-auto flex flex-wrap gap-1 pt-2">
                     <IconBtn icon="ti-arrow-up" label="Yuqoriga" disabled={i === 0 || busyId === 'order'} onClick={() => move(i, -1)} />
                     <IconBtn icon="ti-arrow-down" label="Pastga" disabled={i === items.length - 1 || busyId === 'order'} onClick={() => move(i, 1)} />
@@ -148,7 +169,31 @@ export function PromoModalsPage() {
   );
 }
 
-const pick = (p) => ({ template: p.template, title: p.title, footer: p.footer, imageUrl: p.imageUrl, link: p.link, frequency: p.frequency, startsAt: p.startsAt || null, endsAt: p.endsAt || null, audience: p.audience || 'all', cta: p.cta || 'link', buttons: (p.buttons || []).map((b) => ({ label: b.label, link: b.link })) });
+const pick = (p) => ({ format: p.format || 'center', showClose: p.showClose !== false, backdropClose: p.backdropClose === true, priority: Number(p.priority) || 0, customer: p.customer || 'all', delaySec: p.delaySec ?? 2, limits: { ...LIMITS_DEFAULT, ...(p.limits || {}) }, anim: { ...ANIM_DEFAULT, ...(p.anim || {}) }, template: p.template, title: p.title, footer: p.footer, imageUrl: p.imageUrl, link: p.link, frequency: p.frequency, startsAt: p.startsAt || null, endsAt: p.endsAt || null, audience: p.audience || 'all', cta: p.cta || 'link', buttons: (p.buttons || []).map((b) => ({ label: b.label, link: b.link })) });
+
+/* Statistika: ko'rishlar, noyob, bosilgan, CTR, yopilgan, konversiya (noyob bosgan / noyob ko'rgan) */
+function Stats({ p }) {
+  const st = p.stats || {};
+  const shown = st.shown || 0; const unique = st.unique || 0; const clicked = st.clicked || 0; const dismissed = st.dismissed || 0;
+  const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
+  const cells = [
+    ['Ko‘rishlar', shown], ['Noyob', unique], ['Bosildi', clicked], ['CTR', pct(clicked, shown)],
+    ['Yopildi', dismissed], ['Konversiya', pct(st.uniqueClicked || 0, unique)],
+  ];
+  return (
+    <dl className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-6" data-testid="promo-stats">
+      {cells.map(([k, v]) => (
+        <div key={k} className="min-w-0 rounded-lg bg-canvas px-2 py-1.5">
+          <dt className="truncate text-[10px] text-muted">{k}</dt>
+          <dd className="text-sm font-semibold tabular-nums text-ink">{v}</dd>
+        </div>
+      ))}
+      {(p.buttons || []).length > 0 && (
+        <div className="col-span-3 text-[11px] text-muted sm:col-span-6">Tugmalar: {p.buttons.map((b) => `${b.label} — ${b.clicks || 0}`).join(' · ')}</div>
+      )}
+    </dl>
+  );
+}
 
 function Switch({ on, onChange, disabled }) {
   return (
@@ -156,6 +201,25 @@ function Switch({ on, onChange, disabled }) {
       className={`relative h-6 w-11 flex-none rounded-full transition-colors disabled:opacity-40 ${on ? 'bg-green-500' : 'bg-gray-300'}`}>
       <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[22px]' : 'translate-x-0.5'}`} />
     </button>
+  );
+}
+function NumField({ label, value, onChange, min, max, step = 1, hint }) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-1 block text-xs font-medium text-ink">{label}</span>
+      <input type="number" inputMode="decimal" className={FIELD} value={value} min={min} max={max} step={step}
+        onChange={(e) => { const v = e.target.value; onChange(v === '' ? '' : Number(v)); }}
+        onBlur={(e) => { const n = Number(e.target.value); onChange(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min); }} />
+      {hint && <span className="mt-1 block text-[11px] leading-snug text-muted">{hint}</span>}
+    </label>
+  );
+}
+function ToggleRow({ label, hint, on, onChange }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
+      <div className="min-w-0"><div className="text-sm font-semibold text-ink">{label}</div><div className="text-xs leading-snug text-muted">{hint}</div></div>
+      <Switch on={on} onChange={onChange} />
+    </div>
   );
 }
 function IconBtn({ icon, label, onClick, disabled, danger }) {
@@ -189,6 +253,11 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
   const titleRef = useRef(null);
   const bodyRef = useRef(null);
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  const setLimit = (k, v) => setF((s) => ({ ...s, limits: { ...LIMITS_DEFAULT, ...(s.limits || {}), [k]: v } }));
+  const setAnim = (k, v) => setF((s) => ({ ...s, anim: { ...ANIM_DEFAULT, ...(s.anim || {}), [k]: v } }));
+  const lim = { ...LIMITS_DEFAULT, ...(f.limits || {}) };
+  const an = { ...ANIM_DEFAULT, ...(f.anim || {}) };
+  const compact = f.format === 'floating' || f.format === 'inline';
 
   const imageOnly = f.template === 'image';
   const titleLen = visibleLen(f.title);
@@ -297,9 +366,13 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             {/* Jonli ko'rinish: kompyuterda o'ngda; telefonda 1-qadamda katta, 2-qadamda kichik */}
             <div className={`min-w-0 sm:order-last ${step === 2 ? 'hidden sm:block' : ''}`}>
               <div className="sm:sticky sm:top-0">
-                <div className={`mx-auto sm:w-full ${step === 0 ? 'w-[min(40vw,150px)]' : 'w-[120px]'}`}>
-                  <PromoCard promo={previewPromo} preview />
-                </div>
+                {compact ? (
+                  <div className="mx-auto w-full max-w-[300px] pt-2"><PromoBanner promo={previewPromo} variant={f.format} preview onClose={f.showClose ? () => {} : undefined} /></div>
+                ) : (
+                  <div className={`mx-auto sm:w-full ${step === 0 ? 'w-[min(40vw,150px)]' : 'w-[120px]'}`}>
+                    <PromoCard promo={previewPromo} preview />
+                  </div>
+                )}
                 <p className="mt-2 text-center text-[11px] leading-snug text-muted">Mijoz aynan shunday ko‘radi.{!imageOnly && ' Matn uzun bo‘lsa, shrift o‘zi kichrayadi.'}</p>
               </div>
             </div>
@@ -307,6 +380,23 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             <div className="min-w-0 space-y-5">
               {/* 1. DIZAYN */}
               <div className={`min-w-0 space-y-5 ${showStep(0)}`}>
+                <fieldset className="min-w-0" data-testid="promo-format">
+                  <legend className="mb-2 text-sm font-semibold text-ink">Qanday ko‘rinishda chiqsin?</legend>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {FORMATS.map(([k, l, ic, d]) => (
+                      <button key={k} type="button" onClick={() => set('format')(k)} aria-pressed={f.format === k} data-format={k}
+                        className={`flex min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.99] ${f.format === k ? 'border-brand-400 bg-brand-400/10 ring-2 ring-brand-400/50' : 'border-line'}`}>
+                        <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl text-xl ${f.format === k ? 'bg-brand-400 text-brand-text' : 'bg-canvas text-muted'}`}><i className={`ti ${ic}`} /></span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-ink">{l}</span>
+                          <span className="block text-[11px] leading-snug text-muted">{d}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {compact && <p className="mt-2 text-[11px] leading-snug text-muted">Ixcham banner: rasm, sarlavha va pastki yozuv ishlatiladi. Tugma matni — “Faqat rasm”dagi birinchi tugma yoki bosilganda havola ochiladi.</p>}
+                </fieldset>
+
                 <fieldset className="min-w-0">
                   <legend className="mb-2 text-sm font-semibold text-ink">1. Dizaynni tanlang</legend>
                   <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
@@ -433,14 +523,62 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                   <p className="mt-1.5 text-[11px] leading-snug text-muted">Masalan “Ilovada buyurtma bering — Cola tekin” oynasini faqat sayt va Telegram’dagilarga ko‘rsating.</p>
                 </fieldset>
 
-                <fieldset className="min-w-0">
+                <fieldset className="min-w-0" data-testid="promo-customer">
+                  <legend className="mb-2 text-sm font-semibold text-ink">Qaysi mijozlarga?</legend>
+                  <select className={FIELD} value={f.customer} onChange={(e) => set('customer')(e.target.value)}>
+                    {CUSTOMERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                  <p className="mt-1.5 text-[11px] leading-snug text-muted">“Yangi” — ro‘yxatdan o‘tmagan yoki hali buyurtma bermaganlar. “Mavjud” — kamida bitta buyurtma bergan mijoz.</p>
+                </fieldset>
+
+                <fieldset className="min-w-0" data-testid="promo-frequency">
                   <legend className="mb-2 text-sm font-semibold text-ink">3. Har bir mijozga necha marta?</legend>
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-line p-1">
-                    {[['daily', 'Kuniga bir marta'], ['once', 'Faqat bir marta']].map(([v, l]) => (
+                  <div className="grid grid-cols-3 gap-1 rounded-xl border border-line p-1">
+                    {[['daily', 'Kuniga 1 marta'], ['once', 'Faqat 1 marta'], ['custom', 'Maxsus']].map(([v, l]) => (
                       <button key={v} type="button" onClick={() => set('frequency')(v)} aria-pressed={f.frequency === v}
-                        className={`min-w-0 rounded-lg px-1 py-3 text-sm font-semibold ${f.frequency === v ? 'bg-brand-400 text-brand-text' : 'text-muted'}`}>{l}</button>
+                        className={`min-w-0 rounded-lg px-1 py-3 text-[13px] font-semibold ${f.frequency === v ? 'bg-brand-400 text-brand-text' : 'text-muted'}`}>{l}</button>
                     ))}
                   </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <NumField label="Bir ochilishda (sessiya)" value={lim.session} min={1} max={10} onChange={(v) => setLimit('session', v)} hint="Standart: 1" />
+                    <NumField label="Yopgandan keyin (kun)" value={lim.reshowDays} min={0} max={90} onChange={(v) => setLimit('reshowDays', v)} hint="0 — cheklovsiz" />
+                    {f.frequency === 'custom' && (
+                      <>
+                        <NumField label="Bir kunda (marta)" value={lim.day} min={0} max={20} onChange={(v) => setLimit('day', v)} hint="0 — cheklovsiz" />
+                        <NumField label="Bir haftada (marta)" value={lim.week} min={0} max={50} onChange={(v) => setLimit('week', v)} hint="0 — cheklovsiz" />
+                      </>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-muted">Hisob mijoz (akkaunt yoki qurilma) bo‘yicha serverda yuritiladi — brauzer tozalansa ham saqlanadi. Tavsiya: bir reklama 7 kunda bir marta (“Maxsus” → haftasiga 1).</p>
+                </fieldset>
+
+                <fieldset className="min-w-0" data-testid="promo-behavior">
+                  <legend className="mb-2 text-sm font-semibold text-ink">Ko‘rinish va yopish</legend>
+                  <div className="space-y-2">
+                    <NumField label="Ko‘rsatish kechikishi (soniya)" value={f.delaySec} min={0} max={30} step={0.5} onChange={(v) => set('delaySec')(v)} hint="Bosh sahifa yuklangach shuncha kutadi. Tavsiya: 2–3" />
+                    <NumField label="Muhimlik (priority)" value={f.priority} min={-100} max={100} onChange={(v) => set('priority')(v)} hint="Kattasi birinchi ko‘rsatiladi" />
+                    <ToggleRow label="Yopish tugmasi (X)" hint="O‘chirib qo‘ysangiz — oyna faqat Orqaga tugmasi yoki tugma orqali yopiladi" on={f.showClose} onChange={() => set('showClose')(!f.showClose)} />
+                    {!compact && <ToggleRow label="Orqa fonni bosib yopish" hint="Standart o‘chiq — tasodifan yopilib ketmasin" on={f.backdropClose} onChange={() => set('backdropClose')(!f.backdropClose)} />}
+                  </div>
+                </fieldset>
+
+                <fieldset className="min-w-0" data-testid="promo-anim">
+                  <legend className="mb-2 text-sm font-semibold text-ink">Animatsiya</legend>
+                  <select className={FIELD} value={an.preset} onChange={(e) => setAnim('preset', e.target.value)}>
+                    {ANIM_PRESETS.map(([v, l, d]) => <option key={v} value={v}>{l} — {d}</option>)}
+                  </select>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <NumField label="Ochilish (ms)" value={an.openMs} min={120} max={1200} step={20} onChange={(v) => setAnim('openMs', v)} hint="Tavsiya: 400" />
+                    <NumField label="Yopilish (ms)" value={an.closeMs} min={100} max={800} step={20} onChange={(v) => setAnim('closeMs', v)} hint="Ochilishdan tezroq: 260" />
+                    {!compact && (
+                      <>
+                        <NumField label="Orqa fon xiraligi (px)" value={an.blur} min={0} max={20} onChange={(v) => setAnim('blur', v)} hint="Tavsiya: 8" />
+                        <NumField label="Qoraytirish (0–0.9)" value={an.overlay} min={0} max={0.9} step={0.05} onChange={(v) => setAnim('overlay', v)} hint="Tavsiya: 0.5" />
+                        <NumField label="Elementlar oralig‘i (ms)" value={an.stagger} min={0} max={200} step={10} onChange={(v) => setAnim('stagger', v)} hint="Birin-ketin chiqish: 50–70" />
+                      </>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-muted">Qurilmada “harakatni kamaytirish” yoqilgan bo‘lsa, animatsiya avtomatik soddalashadi.</p>
                 </fieldset>
 
                 <fieldset className="min-w-0">
@@ -486,7 +624,9 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
       {/* To'liq ekran ko'rinish (telefon) */}
       {preview && (
         <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-black/75 p-5" role="dialog" aria-label="Ko‘rinish" onClick={() => setPreview(false)}>
-          <div className="w-[min(82vw,360px)]" style={{ maxHeight: 'calc(100dvh - 120px)' }}><PromoCard promo={previewPromo} preview /></div>
+          {compact
+            ? <div className="w-[min(88vw,380px)]"><PromoBanner promo={previewPromo} variant={f.format} preview onClose={f.showClose ? () => {} : undefined} /></div>
+            : <div className="w-[min(82vw,360px)]" style={{ maxHeight: 'calc(100dvh - 120px)' }}><PromoCard promo={previewPromo} preview /></div>}
           <button className="h-11 rounded-full bg-white/15 px-6 text-sm font-semibold text-white">Yopish</button>
         </div>
       )}
