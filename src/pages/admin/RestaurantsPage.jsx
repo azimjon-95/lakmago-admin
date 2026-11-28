@@ -120,9 +120,6 @@ export function RestaurantsPage() {
    */
   const patchRow = (id, fields) => setList((prev) => prev.map((x) => (x._id === id ? { ...x, ...fields } : x)));
   const [busyId, setBusyId] = useState(null);
-  // Raqami ochib ko'rsatilgan kartalar (bosilganda ochiladi, qayta bosilsa yopiladi)
-  const [shownPhones, setShownPhones] = useState(() => new Set());
-  const togglePhone = (id) => setShownPhones((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const act = async (r, run) => {
     if (busyId) return;
     setBusyId(r._id);
@@ -375,9 +372,25 @@ export function RestaurantsPage() {
             <div
               key={r._id}
               data-testid="rest-card"
-              className={`bg-surface border border-line border-l-4 ${accent} rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3.5 lg:gap-4 min-w-0 overflow-hidden transition-opacity ${busy ? 'opacity-60 pointer-events-none' : ''} ${!r.isActive && !r.isBlocked ? 'bg-canvas/50' : ''}`}
+              className={`relative bg-surface border border-line border-l-4 ${accent} rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3.5 lg:gap-4 min-w-0 overflow-hidden transition-opacity ${busy ? 'opacity-60 pointer-events-none' : ''} ${!r.isActive && !r.isBlocked ? 'bg-canvas/50' : ''}`}
             >
-              <div className="flex items-start gap-3 min-w-0 flex-1">
+              {/* Qo'ng'iroq: kartaning o'ng yuqori burchagida, nom qatori bilan tekis. Raqam kiritilmagan bo'lsa tugma yo'q. */}
+              {(() => {
+                const ph = normalizePhone(r.phone);
+                if (!ph) return null;
+                return (
+                  <a
+                    href={`tel:${ph.tel}`}
+                    aria-label={`${r.name}ga qo‘ng‘iroq qilish: ${ph.pretty}`}
+                    title={`Qo‘ng‘iroq qilish · ${ph.pretty}`}
+                    data-testid="call-btn"
+                    className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 lg:static lg:order-2 z-10 h-11 w-11 flex-none rounded-xl bg-green-500 text-white flex items-center justify-center shadow-sm hover:bg-green-600 active:scale-95 transition"
+                  >
+                    <i className="ti ti-phone-call text-xl" />
+                  </a>
+                );
+              })()}
+              <div className="flex items-start gap-3 min-w-0 flex-1 pr-12 lg:pr-0 lg:order-1">
                 <div className="w-12 h-12 rounded-2xl bg-brand-50 flex items-center justify-center flex-none">
                   <i className={`ti ${r.icon || 'ti-building-store'} text-2xl text-brand-600`} />
                 </div>
@@ -415,42 +428,6 @@ export function RestaurantsPage() {
                       <span className="inline-flex items-center gap-1 break-all"><i className="ti ti-user text-[13px]" /><span className="font-mono text-ink">{r.ownerLogin}</span></span>
                     )}
                   </div>
-                  {(() => {
-                    const ph = normalizePhone(r.phone);
-                    if (!ph) {
-                      return (
-                        <div className="mt-2.5 flex items-center gap-2 h-10 px-3 rounded-xl border border-dashed border-line text-xs text-muted" data-testid="phone-empty">
-                          <i className="ti ti-phone-off text-base" /> Telefon raqami kiritilmagan
-                        </div>
-                      );
-                    }
-                    const open = shownPhones.has(r._id);
-                    return (
-                      <div className="mt-2.5 flex items-stretch gap-2 max-w-sm" data-testid="phone-row">
-                        <a
-                          href={`tel:${ph.tel}`}
-                          aria-label={`${r.name}ga qo‘ng‘iroq qilish`}
-                          title="Qo‘ng‘iroq qilish"
-                          data-testid="call-btn"
-                          className="h-11 w-11 flex-none rounded-xl bg-green-500 text-white flex items-center justify-center shadow-sm hover:bg-green-600 active:scale-95 transition"
-                        >
-                          <i className="ti ti-phone-call text-xl" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => togglePhone(r._id)}
-                          aria-expanded={open}
-                          data-testid="phone-toggle"
-                          className={`flex-1 min-w-0 h-11 px-3 rounded-xl border flex items-center justify-between gap-2 text-sm transition active:scale-[.99] ${open ? 'border-green-300 bg-green-50 text-green-800' : 'border-line bg-surface text-muted hover:bg-canvas'}`}
-                        >
-                          <span className={`truncate ${open ? 'font-semibold tabular-nums tracking-wide select-all' : ''}`}>
-                            {open ? ph.pretty : 'Raqamni ko‘rsatish'}
-                          </span>
-                          <i className={`ti ${open ? 'ti-eye-off' : 'ti-eye'} text-base flex-none`} />
-                        </button>
-                      </div>
-                    );
-                  })()}
                 </div>
               </div>
 
@@ -458,7 +435,7 @@ export function RestaurantsPage() {
                 Amallar. MOBIL: ikki katta (44px) holat tugmasi matn bilan — bosh barmoqqa qulay; ularning ostida
                 qolgan to'rt amal teng kenglikda. DESKTOP: bitta qatorda.
               */}
-              <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:flex-none">
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:flex-none lg:order-3">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => toggleBlock(r)}
