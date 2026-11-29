@@ -226,6 +226,7 @@ export const panelApi = {
   }),
   telegramStaffLink: (id) => apiFetch(`/panel/telegram-staff/${id}/link`, { method: 'POST' }),
   telegramStaffRemove: (id) => apiFetch(`/panel/telegram-staff/${id}`, { method: 'DELETE' }),
+  telegramStaffPurge: (id) => apiFetch(`/panel/telegram-staff/${id}/purge`, { method: 'DELETE' }),
   getBanner: () => apiFetch('/panel/banner'),
   setBanner: (data) => apiFetch('/panel/banner', { method: 'PUT', body: JSON.stringify(data) }),
   deleteBanner: () => apiFetch('/panel/banner', { method: 'DELETE' }),
