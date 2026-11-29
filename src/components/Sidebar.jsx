@@ -45,6 +45,8 @@ const adminNav = [
   { group: "Operatsiyalar", to: "/dine-in-admin", icon: "ti-armchair", label: "Dine-in", page: "dinein" },
   // Botga ulangan restoranlar va ularga xabar yuborish
   { group: "Operatsiyalar", to: "/bot", icon: "ti-brand-telegram", label: "Restoran botlari", page: "bot", adminOnly: true },
+  // Restoran Android ilovasi (LGO Business): APK versiyalari, kim yuklab oldi / o'rnatdi
+  { group: "Operatsiyalar", to: "/restaurant-app", icon: "ti-brand-android", label: "Restoran ilovasi", page: "bot", adminOnly: true },
   { group: "Operatsiyalar", to: "/groups", icon: "ti-send", label: "Guruhlar", page: "groups" },
   { group: "Operatsiyalar", to: "/support", icon: "ti-message-circle", label: "Xabarlar", page: "notifications" },
 

@@ -224,10 +224,13 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
  * @param {{ mimeType: string, onProgress?: (0..1)=>void, signal?: AbortSignal }} opts
  * @returns {Promise<string>} uploadId
  */
-export async function uploadVideoChunked(file, { mimeType, onProgress, signal } = {}) {
-  const init = await apiFetch('/admin/ad-uploads', {
+export async function uploadVideoChunked(file, {
+  mimeType, onProgress, signal,
+  basePath = '/admin/ad-uploads', initBody = null, what = 'video',
+} = {}) {
+  const init = await apiFetch(basePath, {
     method: 'POST',
-    body: JSON.stringify({ fileName: file.name || 'video', mimeType, size: file.size }),
+    body: JSON.stringify(initBody || { fileName: file.name || 'video', mimeType, size: file.size }),
   });
   const { uploadId, chunkSize, totalChunks } = init;
 
@@ -250,7 +253,7 @@ export async function uploadVideoChunked(file, { mimeType, onProgress, signal } 
       for (let attempt = 0; ; attempt += 1) {
         if (inner.aborted) throw Object.assign(new Error('Bekor qilindi'), { status: -1 });
         try {
-          await putChunk(`${API_BASE}/admin/ad-uploads/${uploadId}/chunks/${i}`, blob, {
+          await putChunk(`${API_BASE}${basePath}/${uploadId}/chunks/${i}`, blob, {
             signal: inner,
             onProgress: (loaded) => { doneBytes[i] = Math.min(loaded, blob.size); report(); },
           });
@@ -265,7 +268,7 @@ export async function uploadVideoChunked(file, { mimeType, onProgress, signal } 
             if (e.status === 0) {
               throw Object.assign(new Error(typeof navigator !== 'undefined' && navigator.onLine === false
                 ? 'Internet aloqasi yo‘q. Ulanishni tekshirib, qayta urining.'
-                : 'Internet juda beqaror — video yuklanmadi. Birozdan keyin qayta urining.'), { code: 'CONNECTION_LOST', status: 0 });
+                : `Internet juda beqaror — ${what} yuklanmadi. Birozdan keyin qayta urining.`), { code: 'CONNECTION_LOST', status: 0 });
             }
             throw e;
           }
@@ -288,4 +291,9 @@ export async function uploadVideoChunked(file, { mimeType, onProgress, signal } 
   }
   onProgress?.(1);
   return uploadId;
+}
+
+/** Restoran Android ilovasi (APK) — bo'laklab yuklash; uploadId qaytaradi (server: controllers/appRelease.js) */
+export function uploadApkChunked(file, opts = {}) {
+  return uploadVideoChunked(file, { ...opts, basePath: '/admin/app-releases/uploads', initBody: { size: file.size }, what: 'APK' });
 }
