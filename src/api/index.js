@@ -1,4 +1,4 @@
-import { apiFetch, setToken, clearToken, getToken, downloadFile, uploadForm, uploadVideoChunked } from './client.js';
+import { apiFetch, setToken, clearToken, getToken, downloadFile, uploadForm, uploadVideoChunked, uploadApkChunked } from './client.js';
 
 // ===== Autentifikatsiya =====
 export const auth = {
@@ -410,6 +410,13 @@ export const adminApi = {
 
   // Mijoz ilovasi: versiyalar (majburiy yangilash), do'kon havolalari; buyurtmalar kanal kesimida
   getAppConfig: () => apiFetch('/admin/app-config'),
+  // Restoran Android ilovasi (LGO Business): APK versiyalari, restoranlar holati, yangilanish xabari
+  getAppReleases: () => apiFetch('/admin/app-releases'),
+  uploadApk: (file, opts) => uploadApkChunked(file, opts),
+  checkApk: (uploadId) => apiFetch(`/admin/app-releases/uploads/${uploadId}/check`, { method: 'POST', body: '{}' }),
+  createAppRelease: (body) => apiFetch('/admin/app-releases', { method: 'POST', body: JSON.stringify(body) }),
+  setAppReleaseActive: (id, active) => apiFetch(`/admin/app-releases/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) }),
+  notifyAppRelease: (id, audience) => apiFetch(`/admin/app-releases/${id}/notify`, { method: 'POST', body: JSON.stringify({ audience }) }),
   updateAppConfig: (d) => apiFetch('/admin/app-config', { method: 'PATCH', body: JSON.stringify(d) }),
   getChannelStats: (from, to) => apiFetch(`/admin/stats/channels?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   // Taom takliflari push'i (mijoz ilovasi): sozlama + statistika, namuna, sinov
