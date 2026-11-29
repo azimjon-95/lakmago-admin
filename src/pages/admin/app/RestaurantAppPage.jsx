@@ -80,7 +80,7 @@ export function RestaurantAppPage() {
             <p className="mt-2 text-sm text-muted">{data ? 'Hali APK yuklanmagan. Birinchi versiyani yuklang — shundan keyin bot tugmasi ishlaydi.' : 'Yuklanmoqda…'}</p>
           )}
         </div>
-        <UploadCard latest={latest} onDone={() => load(true)} />
+        <UploadCard latest={latest} next={data?.next} onDone={() => load(true)} />
       </section>
 
       <section className="mb-6">
@@ -145,7 +145,7 @@ function RestaurantRow({ r, latest }) {
   );
 }
 
-function UploadCard({ latest, onDone }) {
+function UploadCard({ latest, next, onDone }) {
   const input = useRef(null);
   const ctrl = useRef(null);
   const [file, setFile] = useState(null);
@@ -213,7 +213,12 @@ function UploadCard({ latest, onDone }) {
         <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line px-4 py-6 text-center transition hover:border-brand-400">
           <i className="ti ti-brand-android text-2xl text-emerald-600" />
           <span className="text-sm font-semibold text-ink">APK faylni tanlang</span>
-          <span className="text-[11px] text-muted">Release build, rasmiy kalit bilan imzolangan; versiya kodi oldingisidan katta</span>
+          <span className="text-[11px] text-muted">Release build, rasmiy kalit bilan imzolangan</span>
+          {next && (
+            <span className="mt-1.5 rounded-lg bg-canvas px-2.5 py-1 text-[11px] text-ink" data-testid="apk-next">
+              Keyingi build: <code className="font-mono font-semibold">VERSION_CODE={next.versionCode}</code>, <code className="font-mono font-semibold">VERSION_NAME={next.versionName}</code>
+            </span>
+          )}
           <input ref={input} type="file" accept=".apk,application/vnd.android.package-archive" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       )}
