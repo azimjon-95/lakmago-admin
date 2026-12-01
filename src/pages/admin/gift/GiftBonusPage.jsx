@@ -306,11 +306,18 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
     setBusy(true); setErr(null);
     const body = {
       ...pick(f), quantity: rule.quantity, reimburse: rule.reimburse, minAmount: rule.minAmount, maxAmount: rule.maxAmount,
-      name: f.name.trim(), itemName: (f.itemName || '').trim(), active: Boolean(f.active),
+      /*
+       * Tekin yetkazishda sovg'a nomi YUBORILMAYDI (yangi server uni o'zi qo'yadi). Eski (yangilanmagan) server
+       * turini bilmaydi — nomsiz so'rovni rad etadi, oddiy "sovg'a" qoidasi bo'lib saqlanib qolmaydi.
+       */
+      name: f.name.trim(), itemName: fd ? '' : (f.itemName || '').trim(), active: Boolean(f.active),
       startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null, endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : null,
       hourFrom: f.hourFrom === '' ? null : Number(f.hourFrom), hourTo: f.hourTo === '' ? null : Number(f.hourTo),
     };
-    try { if (isNew) await adminApi.createGiftBonus(body); else await adminApi.updateGiftBonus(initial.id, body); onSaved(); } catch (e) { setErr(e.message); setBusy(false); }
+    try { if (isNew) await adminApi.createGiftBonus(body); else await adminApi.updateGiftBonus(initial.id, body); onSaved(); } catch (e) {
+      setErr(fd && /Sovg‘a nomini/.test(e.message || '') ? 'Server hali tekin yetkazishni bilmaydi — serverni yangilab (pull + restart), keyin qayta saqlang.' : e.message);
+      setBusy(false);
+    }
   };
 
   const list = (rests || []).filter((x) => !q || (x.name || '').toLowerCase().includes(q.trim().toLowerCase()));
