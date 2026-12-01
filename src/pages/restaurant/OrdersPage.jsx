@@ -469,6 +469,19 @@ export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispat
             <p className="mt-1 text-[11px] leading-snug text-amber-900/80">Mijozdan pul olinmaydi. Buyurtma yetkazilgach summa hisobingizga qo‘shiladi.</p>
           </div>
         )}
+        {/* LokmaGo tekin yetkazish aksiyasi: kuryer mijozdan yetkazish puli SO'RAMASIN; restoran kuryerida LokmaGo qoplaydi */}
+        {o.freeDelivery?.amount > 0 && o.fulfillment === 'delivery' && (
+          <div className="mt-2 rounded-xl border border-green-300 bg-green-50 px-3 py-2.5" role="note">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-green-800">
+              <i className="ti ti-truck-delivery text-sm" /> Tekin yetkazish — mijozdan yetkazish puli olinmaydi
+            </div>
+            <p className="mt-1 text-[11px] leading-snug text-green-900/80">
+              {o.courierParty === 'lokma'
+                ? 'LokmaGo aksiyasi — yetkazishni LokmaGo kuryeri bajaradi.'
+                : `LokmaGo aksiyasi: ${som(o.freeDelivery.amount)} so‘m yetkazish puli buyurtma yetkazilgach hisobingizga qo‘shiladi.`}
+            </p>
+          </div>
+        )}
         {/* Hisob taqsimoti — bonus yoki qo'shimcha haq bo'lsa */}
         {(o.deliveryFee > 0 || o.serviceFee > 0 || o.bonusUsed > 0) && (
           <div className="mt-2 pt-2 border-t border-line text-xs text-muted">

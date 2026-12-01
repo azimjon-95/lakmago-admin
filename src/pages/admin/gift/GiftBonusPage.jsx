@@ -19,14 +19,23 @@ const CHANNEL_SHORT = { app: 'Ilovada', ios: 'iPhone', android: 'Android', teleg
 const DAYS = [[1, 'Du'], [2, 'Se'], [3, 'Ch'], [4, 'Pa'], [5, 'Ju'], [6, 'Sh'], [0, 'Ya']];
 const AMOUNT_CHIPS = [50_000, 100_000, 150_000, 200_000, 300_000];
 const STEPS = [['gift', 'Sovg‘a'], ['cond', 'Shart'], ['when', 'Cheklov']];
+const STEPS_FD = [['gift', 'Aksiya'], ['cond', 'Shart'], ['when', 'Muddat']];
+// Aksiya davomiyligi: boshlanishdan (yoki hozirdan) shuncha kun
+const DURATIONS = [[3, '3 kun'], [7, '1 hafta'], [14, '2 hafta'], [30, '1 oy']];
+const isFD = (r) => r?.reward === 'free_delivery';
 const FIELD = 'inp !w-full min-w-0 max-w-full !text-base sm:!text-sm';
 
 const EMPTY = {
-  name: '', itemName: '', imageUrl: '', quantity: 1, reimburse: 0, minAmount: 100_000, maxAmount: 0, basis: 'menu',
+  reward: 'gift', name: '', itemName: '', imageUrl: '', quantity: 1, reimburse: 0, minAmount: 100_000, maxAmount: 0, basis: 'menu',
   active: false, scope: 'all', restaurantIds: [], kinds: [...FOOD], fulfillments: ['delivery', 'pickup'], paymentMethods: [], channels: [],
   startsAt: '', endsAt: '', weekdays: [], hourFrom: '', hourTo: '',
   perCustomerPerDay: 0, perCustomerTotal: 0, perDeviceTotal: 0, dailyLimit: 0, totalLimit: 0, budget: 0,
 };
+/*
+ * TEKIN YETKAZISH aksiyasi: summa shartdan oshsa mijozdan yetkazish puli olinmaydi; LokmaGo to'laydi.
+ * Bitta mijozga standart 2 marta — mijozga AYTILMAYDI (limit tugagach aksiya unga shunchaki ko'rinmaydi).
+ */
+const EMPTY_FD = { ...EMPTY, reward: 'free_delivery', itemName: 'Tekin yetkazib berish', fulfillments: ['delivery'], perCustomerTotal: 2 };
 
 const som = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
 const digits = (s) => String(s ?? '').replace(/\D/g, '');
@@ -36,6 +45,7 @@ const num = (v) => Number(digits(v)) || 0;
 
 /** Qoida — bitta tushunarli jumlada (admin nima yozganini aniq ko'rsin) */
 export function describe(r) {
+  if (isFD(r)) return describeFD(r);
   const amount = r.basis === 'paid' ? 'chegirmalardan keyin taomlar summasi' : 'taomlar narxi';
   const range = r.maxAmount > 0 ? `${som(r.minAmount)} dan ${som(r.maxAmount)} so‘mgacha` : `${som(r.minAmount)} so‘mdan oshgan`;
   const who = r.scope === 'include' ? `${r.restaurantIds.length} ta tanlangan restoranda` : r.scope === 'exclude' ? `${r.restaurantIds.length} ta restorandan tashqari barcha joyda` : 'barcha restoranlarda';
@@ -47,6 +57,28 @@ export function describe(r) {
   const dev = r.perDeviceTotal > 0 ? ` Bitta qurilmaga ko‘pi bilan ${r.perDeviceTotal} marta.` : '';
   const text = `${who} ${amount} ${range} buyurtmaga${where} ${r.quantity} × ${r.itemName || 'sovg‘a'} bepul qo‘shiladi. ${pay}${dev}`;
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function describeFD(r) {
+  const amount = r.basis === 'paid' ? 'chegirmalardan keyin taomlar summasi' : 'taomlar narxi';
+  const range = r.maxAmount > 0 ? `${som(r.minAmount)} dan ${som(r.maxAmount)} so‘mgacha` : `${som(r.minAmount)} so‘mdan oshgan`;
+  const who = r.scope === 'include' ? `${r.restaurantIds.length} ta tanlangan restoranda` : r.scope === 'exclude' ? `${r.restaurantIds.length} ta restorandan tashqari barcha joyda` : 'barcha restoranlarda';
+  const ch = (r.channels || []).map((k) => CHANNEL_SHORT[k] || k);
+  const where = ch.length ? ` (faqat: ${ch.join(', ')} orqali)` : '';
+  const limit = r.perCustomerTotal > 0 ? ` Bitta mijozga ko‘pi bilan ${r.perCustomerTotal} marta (mijozga aytilmaydi).` : ' Mijozga cheklovsiz.';
+  const text = `${who} ${amount} ${range} buyurtmaga${where} yetkazib berish TEKIN — mijozdan yetkazish puli olinmaydi, uni LokmaGo to‘laydi.${limit}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Tugashiga 5 kun" / "3 kundan keyin boshlanadi" — aksiya davomiyligi kartada ko'rinsin */
+export function timeLeft(r, now = new Date()) {
+  const day = 86_400_000;
+  if (r.startsAt && new Date(r.startsAt) > now) return `${Math.max(1, Math.ceil((new Date(r.startsAt) - now) / day))} kundan keyin boshlanadi`;
+  if (!r.endsAt) return null;
+  const left = new Date(r.endsAt) - now;
+  if (left <= 0) return null;
+  if (left < day) return `Tugashiga ${Math.max(1, Math.ceil(left / 3_600_000))} soat`;
+  return `Tugashiga ${Math.ceil(left / day)} kun`;
 }
 
 function statusOf(r) {
@@ -83,9 +115,12 @@ export function GiftBonusPage() {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-ink">Sovg‘a-bonuslar</h1>
-          <p className="mt-0.5 max-w-xl text-sm text-muted">Buyurtma summasi shartdan oshsa, taomga <b>qo‘shib bepul sovg‘a</b> beriladi (masalan 100 000 so‘mdan 1 l Coca-Cola). Sovg‘ani restoran beradi, puli esa <b>LokmaGo hisobidan restoranga qoplanadi</b>.</p>
+          <p className="mt-0.5 max-w-xl text-sm text-muted">Buyurtma summasi shartdan oshsa: taomga <b>qo‘shib bepul sovg‘a</b> (masalan 1 l Coca-Cola) yoki <b>tekin yetkazib berish</b>. Ikkalasining puli ham <b>LokmaGo hisobidan</b> — restoran zarar ko‘rmaydi.</p>
         </div>
-        <button onClick={() => setEdit({ ...EMPTY })} className="flex-none rounded-xl bg-brand-400 px-4 py-2.5 text-sm font-semibold text-brand-text active:opacity-80"><i className="ti ti-plus" /> Yangi bonus</button>
+        <div className="flex flex-none flex-wrap gap-2">
+          <button onClick={() => setEdit({ ...EMPTY_FD })} className="rounded-xl border border-brand-400 bg-brand-400/10 px-4 py-2.5 text-sm font-semibold text-ink active:opacity-80"><i className="ti ti-truck-delivery" /> Tekin yetkazish</button>
+          <button onClick={() => setEdit({ ...EMPTY })} className="rounded-xl bg-brand-400 px-4 py-2.5 text-sm font-semibold text-brand-text active:opacity-80"><i className="ti ti-plus" /> Yangi sovg‘a</button>
+        </div>
       </div>
 
       {err && <div role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-700">{err}</div>}
@@ -96,8 +131,11 @@ export function GiftBonusPage() {
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center">
           <div className="text-4xl">🎁</div>
-          <p className="mt-2 text-sm text-muted">Hali bonus yo‘q. Birinchisini yarating — masalan “100 000 so‘mdan 1 l Coca-Cola”.</p>
-          <button onClick={() => setEdit({ ...EMPTY })} className="mt-4 rounded-xl bg-brand-400 px-4 py-2.5 text-sm font-semibold text-brand-text">Yangi bonus</button>
+          <p className="mt-2 text-sm text-muted">Hali bonus yo‘q. Birinchisini yarating — masalan “100 000 so‘mdan 1 l Coca-Cola” yoki “100 000 so‘mdan tekin yetkazish”.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button onClick={() => setEdit({ ...EMPTY_FD })} className="rounded-xl border border-brand-400 px-4 py-2.5 text-sm font-semibold text-ink">Tekin yetkazish</button>
+            <button onClick={() => setEdit({ ...EMPTY })} className="rounded-xl bg-brand-400 px-4 py-2.5 text-sm font-semibold text-brand-text">Yangi sovg‘a</button>
+          </div>
         </div>
       ) : (
         <ul className="grid gap-3">
@@ -110,44 +148,75 @@ export function GiftBonusPage() {
 }
 
 const pick = (r) => ({
-  name: r.name, itemName: r.itemName, imageUrl: r.imageUrl || '', quantity: r.quantity, reimburse: r.reimburse, minAmount: r.minAmount, maxAmount: r.maxAmount, basis: r.basis,
+  reward: isFD(r) ? 'free_delivery' : 'gift', name: r.name, itemName: r.itemName, imageUrl: r.imageUrl || '', quantity: r.quantity, reimburse: r.reimburse, minAmount: r.minAmount, maxAmount: r.maxAmount, basis: r.basis,
   scope: r.scope, restaurantIds: r.restaurantIds || [], kinds: r.kinds, fulfillments: r.fulfillments, paymentMethods: r.paymentMethods || [], channels: r.channels || [],
   startsAt: r.startsAt || null, endsAt: r.endsAt || null, weekdays: r.weekdays || [], hourFrom: r.hourFrom ?? null, hourTo: r.hourTo ?? null,
   perCustomerPerDay: r.perCustomerPerDay, perCustomerTotal: r.perCustomerTotal, perDeviceTotal: r.perDeviceTotal || 0, dailyLimit: r.dailyLimit, totalLimit: r.totalLimit, budget: r.budget,
 });
-const toForm = (r) => ({ ...EMPTY, ...r, startsAt: toLocal(r.startsAt), endsAt: toLocal(r.endsAt), hourFrom: r.hourFrom ?? '', hourTo: r.hourTo ?? '' });
+/** Tur almashtirilganda saqlanadigan umumiy maydonlar (nom, shart, kimlarga, qachon, cheklovlar) */
+const pickCommon = (s) => ({
+  name: s.name, minAmount: s.minAmount, maxAmount: s.maxAmount, basis: s.basis, active: s.active, scope: s.scope, restaurantIds: s.restaurantIds,
+  kinds: s.kinds, paymentMethods: s.paymentMethods, channels: s.channels, startsAt: s.startsAt, endsAt: s.endsAt, weekdays: s.weekdays,
+  hourFrom: s.hourFrom, hourTo: s.hourTo, perCustomerPerDay: s.perCustomerPerDay, perDeviceTotal: s.perDeviceTotal, dailyLimit: s.dailyLimit, totalLimit: s.totalLimit, budget: s.budget,
+});
+/** datetime-local qiymati (mahalliy vaqt, 'YYYY-MM-DDTHH:mm') */
+const localNow = () => toLocal(new Date());
+const addDays = (local, d) => toLocal(new Date(new Date(local).getTime() + d * 86_400_000));
+/** Boshlanishdan (bo'sh bo'lsa hozirdan) d kun */
+export const withDuration = (s, d) => { const start = s.startsAt || localNow(); return { ...s, startsAt: start, endsAt: addDays(start, d) }; };
+export const durationOf = (s) => {
+  if (!s.startsAt || !s.endsAt) return null;
+  const d = (new Date(s.endsAt) - new Date(s.startsAt)) / 86_400_000;
+  return Number.isInteger(Math.round(d * 1000) / 1000) ? Math.round(d) : null;
+};
+const toForm = (r) => ({ ...EMPTY, ...(isFD(r) ? EMPTY_FD : {}), ...r, startsAt: toLocal(r.startsAt), endsAt: toLocal(r.endsAt), hourFrom: r.hourFrom ?? '', hourTo: r.hourTo ?? '' });
 
 function RuleCard({ r, busy, canOn, onToggle, onEdit, onCopy, onDelete }) {
   const [label, cls] = statusOf(r);
+  const fd = isFD(r);
+  const left = r.active ? timeLeft(r) : null;
   const s = r.stats;
   const spent = s.compensated + s.pending;
   const pct = r.budget > 0 ? Math.min(100, Math.round((spent / r.budget) * 100)) : 0;
   return (
-    <li className={`rounded-2xl border border-line bg-surface p-3.5 sm:p-4 ${r.active ? '' : 'opacity-85'}`}>
+    <li className={`min-w-0 rounded-2xl border border-line bg-surface p-3.5 sm:p-4 ${r.active ? '' : 'opacity-85'}`}>
       <div className="flex items-start gap-3">
-        <button onClick={onEdit} className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-2xl bg-amber-50 text-3xl" aria-label="Tahrirlash">
-          {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-contain" /> : '🎁'}
+        <button onClick={onEdit} className={`flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-2xl text-3xl ${fd ? 'bg-green-50' : 'bg-amber-50'}`} aria-label="Tahrirlash">
+          {fd ? '🚚' : r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-contain" /> : '🎁'}
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="truncate font-semibold text-ink">{r.name}</div>
-              <div className="truncate text-sm text-muted">{r.quantity} × {r.itemName}</div>
+              <div className="truncate text-sm text-muted">{fd ? `Tekin yetkazish · ${som(r.minAmount)} so‘mdan` : `${r.quantity} × ${r.itemName}`}</div>
             </div>
             <Switch on={r.active} disabled={busy || !canOn} onChange={onToggle} />
           </div>
-          <span className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{label}</span>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{label}</span>
+            {left && <span className="inline-flex rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink"><i className="ti ti-clock mr-1" />{left}</span>}
+            {fd && r.perCustomerTotal > 0 && <span className="inline-flex rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">Mijozga {r.perCustomerTotal} marta</span>}
+          </div>
         </div>
       </div>
 
       <p className="mt-3 rounded-xl bg-canvas px-3 py-2.5 text-[13px] leading-snug text-ink">{describe(r)}</p>
 
-      <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat k="Berildi" v={`${s.given} ta`} />
-        <Stat k="Yetkazildi" v={`${s.delivered} ta`} />
-        <Stat k="Restoranlarga to‘langan" v={`${som(s.compensated)} so‘m`} tone="green" />
-        <Stat k="Yo‘lda (yetkazilsa qoplanadi)" v={`${som(s.pending)} so‘m`} tone="amber" />
-      </dl>
+      {fd ? (
+        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat k="Tekin yetkazishlar" v={`${s.given} ta`} />
+          <Stat k="Turli mijozlar" v={`${s.customers || 0} ta`} />
+          <Stat k="LokmaGo to‘ladi (yetkazilgan)" v={`${som(s.compensated)} so‘m`} tone="green" />
+          <Stat k="Yo‘lda (yetkazilsa to‘lanadi)" v={`${som(s.pending)} so‘m`} tone="amber" />
+        </dl>
+      ) : (
+        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat k="Berildi" v={`${s.given} ta`} />
+          <Stat k="Yetkazildi" v={`${s.delivered} ta`} />
+          <Stat k="Restoranlarga to‘langan" v={`${som(s.compensated)} so‘m`} tone="green" />
+          <Stat k="Yo‘lda (yetkazilsa qoplanadi)" v={`${som(s.pending)} so‘m`} tone="amber" />
+        </dl>
+      )}
 
       {r.budget > 0 && (
         <div className="mt-3">
@@ -202,6 +271,8 @@ const Label = ({ children, hint }) => (
 function Editor({ initial, activeCount, onClose, onSaved }) {
   const isNew = !initial.id;
   const [f, setF] = useState(initial);
+  const fd = isFD(f);
+  const steps = fd ? STEPS_FD : STEPS;
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
@@ -217,24 +288,25 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
   const maxBad = rule.maxAmount > 0 && rule.maxAmount <= rule.minAmount;
   const hourBad = (f.hourFrom === '') !== (f.hourTo === '') || (f.hourFrom !== '' && Number(f.hourFrom) === Number(f.hourTo));
   const problems = {
-    gift: f.name.trim().length < 2 ? 'Bonus nomini yozing' : f.itemName.trim().length < 2 ? 'Sovg‘a nomini yozing (masalan: 1 l Coca-Cola)' : null,
+    gift: f.name.trim().length < 2 ? 'Bonus nomini yozing' : !fd && f.itemName.trim().length < 2 ? 'Sovg‘a nomini yozing (masalan: 1 l Coca-Cola)' : null,
     cond: maxBad ? 'Yuqori chegara pastki chegaradan katta bo‘lsin'
       : f.scope !== 'all' && !f.restaurantIds.length ? 'Restoranlarni tanlang yoki “Hammasi”ni tanlang'
-      : !f.kinds.length ? 'Kamida bitta muassasa turini tanlang' : !f.fulfillments.length ? 'Yetkazish yoki olib ketishdan kamida bittasini tanlang' : null,
-    when: hourBad ? 'Vaqt oynasida ikkala soatni kiriting (va ular bir xil bo‘lmasin)' : null,
+      : !f.kinds.length ? 'Kamida bitta muassasa turini tanlang' : !fd && !f.fulfillments.length ? 'Yetkazish yoki olib ketishdan kamida bittasini tanlang' : null,
+    when: hourBad ? 'Vaqt oynasida ikkala soatni kiriting (va ular bir xil bo‘lmasin)'
+      : f.startsAt && f.endsAt && new Date(f.endsAt) <= new Date(f.startsAt) ? 'Tugash vaqti boshlanishdan keyin bo‘lsin' : null,
   };
-  const firstBad = STEPS.findIndex(([k]) => problems[k]);
+  const firstBad = steps.findIndex(([k]) => problems[k]);
   const go = (n) => { setErr(null); setStep(n); };
-  const next = () => { const k = STEPS[step][0]; if (problems[k]) { setErr(problems[k]); return; } go(Math.min(2, step + 1)); };
+  const next = () => { const k = steps[step][0]; if (problems[k]) { setErr(problems[k]); return; } go(Math.min(2, step + 1)); };
   const last = step === 2;
   const show = (n) => (step === n ? 'block' : 'hidden sm:block');
 
   const save = async () => {
-    if (firstBad >= 0) { go(firstBad); setErr(problems[STEPS[firstBad][0]]); return; }
+    if (firstBad >= 0) { go(firstBad); setErr(problems[steps[firstBad][0]]); return; }
     setBusy(true); setErr(null);
     const body = {
       ...pick(f), quantity: rule.quantity, reimburse: rule.reimburse, minAmount: rule.minAmount, maxAmount: rule.maxAmount,
-      name: f.name.trim(), itemName: f.itemName.trim(), active: Boolean(f.active),
+      name: f.name.trim(), itemName: (f.itemName || '').trim(), active: Boolean(f.active),
       startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null, endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : null,
       hourFrom: f.hourFrom === '' ? null : Number(f.hourFrom), hourTo: f.hourTo === '' ? null : Number(f.hourTo),
     };
@@ -248,12 +320,12 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
       <div className="flex h-[100dvh] w-full min-w-0 max-w-2xl flex-col overflow-hidden bg-surface sm:h-auto sm:max-h-[92vh] sm:rounded-3xl">
         <div className="flex flex-none items-center gap-2 border-b border-line px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5">
           <button onClick={onClose} aria-label="Orqaga" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-ink active:bg-canvas sm:hidden"><i className="ti ti-arrow-left text-xl" /></button>
-          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{isNew ? 'Yangi sovg‘a-bonus' : 'Bonusni tahrirlash'}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{fd ? (isNew ? 'Yangi tekin yetkazish aksiyasi' : 'Tekin yetkazishni tahrirlash') : (isNew ? 'Yangi sovg‘a-bonus' : 'Bonusni tahrirlash')}</h2>
           <button onClick={onClose} aria-label="Yopish" className="hidden text-muted sm:block"><i className="ti ti-x text-xl" /></button>
         </div>
 
         <div className="flex flex-none gap-1.5 border-b border-line px-3 py-2.5 sm:hidden" role="tablist">
-          {STEPS.map(([k, l], i) => {
+          {steps.map(([k, l], i) => {
             const on = step === i; const bad = problems[k] && i < step;
             return (
               <button key={k} role="tab" aria-selected={on} onClick={() => go(i)} className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold ${on ? 'bg-brand-400 text-brand-text' : 'bg-canvas text-muted'}`}>
@@ -271,12 +343,44 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             <p className="mt-0.5 text-[13px] leading-snug text-ink">{describe(rule)}</p>
           </div>
 
-          {/* 1. SOVG'A */}
+          {/* 1. SOVG'A / AKSIYA */}
           <div className={`min-w-0 space-y-5 ${show(0)}`}>
+            {isNew && (
+              <fieldset className="min-w-0" data-testid="reward-type">
+                <Label hint="Yaratilgandan keyin turini o‘zgartirib bo‘lmaydi">Bonus turi</Label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[['gift', '🎁 Sovg‘a', 'Taomga qo‘shib bepul narsa'], ['free_delivery', '🚚 Tekin yetkazish', 'Mijozdan yetkazish puli olinmaydi']].map(([v, l, d]) => (
+                    <button key={v} type="button" aria-pressed={(f.reward || 'gift') === v}
+                      onClick={() => setF((s) => (v === 'free_delivery' ? { ...EMPTY_FD, ...pickCommon(s) } : { ...EMPTY, ...pickCommon(s), itemName: '' }))}
+                      className={`rounded-xl border p-3 text-left ${(f.reward || 'gift') === v ? 'border-brand-400 bg-brand-400/10 ring-1 ring-brand-400/40' : 'border-line'}`}>
+                      <div className="text-sm font-semibold text-ink">{l}</div><div className="text-xs leading-snug text-muted">{d}</div>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <label className="block min-w-0">
-              <Label hint="Faqat siz uchun, mijoz ko‘rmaydi">Bonus nomi</Label>
-              <input className={FIELD} value={f.name} maxLength={80} onChange={(e) => set('name')(e.target.value)} placeholder="Kola bonusi — 100 ming" />
+              <Label hint="Faqat siz uchun, mijoz ko‘rmaydi">{fd ? 'Aksiya nomi' : 'Bonus nomi'}</Label>
+              <input className={FIELD} value={f.name} maxLength={80} onChange={(e) => set('name')(e.target.value)} placeholder={fd ? 'Tekin yetkazish — 100 ming' : 'Kola bonusi — 100 ming'} />
             </label>
+            {fd && (
+              <>
+                <label className="block min-w-0" data-testid="fd-per-customer">
+                  <Label hint="Mijozga aytilmaydi: shuncha marta ishlatgach, u uchun aksiya shunchaki ko‘rinmaydi (tugadi deb o‘ylaydi). 0 = cheksiz">Bitta mijozga necha marta</Label>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[1, 2, 3, 5].map((n) => <Chip key={n} on={Number(f.perCustomerTotal) === n} onClick={() => set('perCustomerTotal')(n)}>{n} marta</Chip>)}
+                    <input className={`${FIELD} !w-28`} inputMode="numeric" value={f.perCustomerTotal ? String(f.perCustomerTotal) : ''} onChange={(e) => set('perCustomerTotal')(num(e.target.value))} placeholder="Cheksiz" aria-label="Bitta mijozga necha marta" />
+                  </div>
+                </label>
+                <div className="rounded-xl bg-canvas px-3.5 py-3 text-xs leading-relaxed text-muted">
+                  <b className="text-ink">Hisob qanday:</b> mijoz yetkazish uchun <b>0 so‘m</b> to‘laydi, taom narxi va restoran komissiyasi o‘zgarmaydi.
+                  {' '}Restoran <b>o‘z kuryeri</b> bilan yetkazsa — buyurtma yetkazilgach yetkazish narxi <b>restoran balansiga qo‘shiladi</b> (naqdda komissiya qarzidan ayriladi, yetmasa LokmaGo restoranga o‘tkazadi).
+                  {' '}<b>LokmaGo kuryeri</b> yetkazsa — kuryer ulushini LokmaGo to‘laydi. Bekor qilingan buyurtma uchun to‘lov yo‘q.
+                  {' '}Restoranning o‘zi tekin yetkazayotgan buyurtmada aksiya ishlatilmaydi (mijoz limiti kamaymaydi).
+                </div>
+              </>
+            )}
+            {!fd && (<>
             <label className="block min-w-0">
               <Label hint="Mijoz savatda va buyurtmada shunday ko‘radi">Sovg‘a nomi</Label>
               <input className={FIELD} value={f.itemName} maxLength={60} onChange={(e) => set('itemName')(e.target.value)} placeholder="1 l Coca-Cola" />
@@ -301,12 +405,13 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             <div className="rounded-xl bg-canvas px-3.5 py-3 text-xs leading-relaxed text-muted">
               <b className="text-ink">Hisob qanday:</b> buyurtma yetkazilgach, restoran balansiga <b>{som(rule.reimburse * rule.quantity)} so‘m</b> qo‘shiladi (naqd ham, karta ham). Mijoz sovg‘a uchun to‘lamaydi. Bekor qilingan buyurtma uchun qoplash yo‘q.
             </div>
+            </>)}
           </div>
 
           {/* 2. SHART */}
           <div className={`min-w-0 space-y-5 ${show(1)}`}>
             <div className="min-w-0">
-              <Label hint="Shu summadan boshlab (shu summaning o‘zi ham) sovg‘a beriladi">Buyurtma summasi (so‘m)</Label>
+              <Label hint={fd ? 'Shu summadan boshlab (shu summaning o‘zi ham) yetkazish tekin' : 'Shu summadan boshlab (shu summaning o‘zi ham) sovg‘a beriladi'}>Buyurtma summasi (so‘m)</Label>
               <input className={FIELD} inputMode="numeric" value={f.minAmount ? spaced(f.minAmount) : ''} onChange={(e) => set('minAmount')(num(e.target.value))} placeholder="100 000" />
               <div className="mt-2 flex flex-wrap gap-1.5">{AMOUNT_CHIPS.map((a) => <Chip key={a} on={Number(f.minAmount) === a} onClick={() => set('minAmount')(a)}>{som(a)}</Chip>)}</div>
             </div>
@@ -352,9 +457,11 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             <fieldset className="min-w-0"><Label hint="Do‘konlar (market) standart holatda kirmaydi">Muassasa turi</Label>
               <div className="flex flex-wrap gap-1.5">{KINDS.map(([k, l]) => <Chip key={k} on={f.kinds.includes(k)} onClick={() => toggleIn('kinds', k)}>{l}</Chip>)}</div>
             </fieldset>
+            {!fd && (
             <fieldset className="min-w-0"><Label>Buyurtma turi</Label>
               <div className="flex flex-wrap gap-1.5">{[['delivery', 'Yetkazib berish'], ['pickup', 'Olib ketish']].map(([k, l]) => <Chip key={k} on={f.fulfillments.includes(k)} onClick={() => toggleIn('fulfillments', k)}>{l}</Chip>)}</div>
             </fieldset>
+            )}
             <fieldset className="min-w-0"><Label hint="Hech biri tanlanmasa — hamma to‘lov turi">To‘lov turi</Label>
               <div className="flex flex-wrap gap-1.5">{PAYS.map(([k, l]) => <Chip key={k} on={f.paymentMethods.includes(k)} onClick={() => toggleIn('paymentMethods', k)}>{l}</Chip>)}</div>
             </fieldset>
@@ -373,7 +480,11 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
           {/* 3. CHEKLOV */}
           <div className={`min-w-0 space-y-5 ${show(2)}`}>
             <fieldset className="min-w-0">
-              <Label hint="Bo‘sh qoldirsangiz — yoqilgandan to o‘chirilguncha">Qachon amal qilsin (ixtiyoriy)</Label>
+              <Label hint="Bo‘sh qoldirsangiz — yoqilgandan to o‘chirilguncha">{fd ? 'Aksiya davomiyligi' : 'Qachon amal qilsin (ixtiyoriy)'}</Label>
+              <div className="mb-3 flex flex-wrap gap-1.5" data-testid="durations">
+                {DURATIONS.map(([d, l]) => <Chip key={d} on={durationOf(f) === d} onClick={() => setF((s) => withDuration(s, d))}>{l}</Chip>)}
+                <Chip on={!f.endsAt} onClick={() => setF((s) => ({ ...s, endsAt: '' }))}>Muddatsiz</Chip>
+              </div>
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block min-w-0"><span className="mb-1 block text-xs text-muted">Boshlanishi</span><input type="datetime-local" className={FIELD} value={f.startsAt} onChange={(e) => set('startsAt')(e.target.value)} /></label>
                 <label className="block min-w-0"><span className="mb-1 block text-xs text-muted">Tugashi</span><input type="datetime-local" className={FIELD} value={f.endsAt} onChange={(e) => set('endsAt')(e.target.value)} /></label>
@@ -393,13 +504,13 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             <fieldset className="min-w-0">
               <Label hint="0 yoki bo‘sh = cheklovsiz. Suiste’molni oldini oladi">Cheklovlar</Label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {[['perCustomerPerDay', 'Bir mijozga kuniga (buyurtma)'], ['perCustomerTotal', 'Bir mijozga jami (buyurtma)'], ['perDeviceTotal', 'Bitta qurilmaga jami (faqat ilova)'], ['dailyLimit', 'Kuniga jami (barcha mijozga)'], ['totalLimit', 'Umuman jami (buyurtma)']].map(([k, l]) => (
+                {[['perCustomerPerDay', 'Bir mijozga kuniga (buyurtma)'], ...(fd ? [] : [['perCustomerTotal', 'Bir mijozga jami (buyurtma)']]), ['perDeviceTotal', 'Bitta qurilmaga jami (faqat ilova)'], ['dailyLimit', 'Kuniga jami (barcha mijozga)'], ['totalLimit', 'Umuman jami (buyurtma)']].map(([k, l]) => (
                   <label key={k} className="block min-w-0"><span className="mb-1 block text-xs text-muted">{l}</span>
                     <input className={FIELD} inputMode="numeric" value={f[k] ? String(f[k]) : ''} onChange={(e) => set(k)(num(e.target.value))} placeholder="Cheklovsiz" />
                   </label>
                 ))}
               </div>
-              <label className="mt-3 block min-w-0"><span className="mb-1 block text-xs text-muted">Umumiy byudjet — LokmaGo restoranlarga shuncha to‘lagach bonus o‘zi to‘xtaydi (so‘m)</span>
+              <label className="mt-3 block min-w-0"><span className="mb-1 block text-xs text-muted">{fd ? 'Umumiy byudjet — LokmaGo yetkazish uchun shuncha to‘lagach aksiya o‘zi to‘xtaydi (so‘m)' : 'Umumiy byudjet — LokmaGo restoranlarga shuncha to‘lagach bonus o‘zi to‘xtaydi (so‘m)'}</span>
                 <input className={FIELD} inputMode="numeric" value={f.budget ? spaced(f.budget) : ''} onChange={(e) => set('budget')(num(e.target.value))} placeholder="Cheklovsiz" />
               </label>
             </fieldset>
