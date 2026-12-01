@@ -4,6 +4,7 @@ import { NumberInput, MoneyInput } from '@/components/form/NumberInput';
 import { perKmFee, fmtSom, BASE_PRICE_MAX } from '@/lib/deliveryFee';
 import { MapPicker } from '@/components/MapPicker';
 import { useTempValue } from '@/hooks/useTempFlag';
+import { MarkupRequestField } from './MarkupRequestField';
 
 /**
  * Restoran o'z ma'lumotlarini tahrirlaydi.
@@ -43,7 +44,6 @@ export function RestaurantProfilePage() {
         deliveryMin: r.deliveryMin ?? 25,
         deliveryMax: r.deliveryMax ?? 40,
         deliveryFee: r.deliveryFee ?? null,
-        deliveryMarkupPercent: r.deliveryMarkupPercent ?? 0,
         freeDeliveryThreshold: r.freeDeliveryThreshold ?? null,
         minOrderAmount: r.minOrderAmount ?? null,
 
@@ -91,7 +91,7 @@ export function RestaurantProfilePage() {
         },
       };
       for (const k of ['deliveryFee', 'freeDeliveryThreshold', 'minOrderAmount',
-                       'pickupDiscountPercent', 'deliveryMarkupPercent']) {
+                       'pickupDiscountPercent']) {
         if (payload[k] == null || payload[k] === '') payload[k] = 0;
       }
       await panelApi.updateProfile(payload);
@@ -253,48 +253,14 @@ export function RestaurantProfilePage() {
         {/* Yetkazish qoidalari */}
         <Section title="Yetkazish qoidalari" icon="ti-route">
           {/*
-            Yetkazish ustamasi: yetkazishda taom narxi shu foizga
-            oshadi. Zal va bronda narx o'zgarmaydi.
+            Yetkazish ustamasi: restoran o'zi o'zgartira olmaydi — so'rov yuboradi, LokmaGo admini tasdiqlaydi/rad etadi.
+            Yetkazishda taom narxi shu foizga oshadi. Zal va bronda narx o'zgarmaydi.
           */}
           <Field
             label="Yetkazish uchun narx ustamasi"
             hint={isStore ? 'Yetkazishda mahsulot narxi shu foizga oshadi.' : "Yetkazishda taom narxi shu foizga oshadi. Zal va bronda narx o'zgarmaydi."}
           >
-            <div className="flex flex-wrap gap-2">
-              {[0, 1, 2, 3, 5, 7, 10].map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => set('deliveryMarkupPercent', p)}
-                  className={`min-w-[52px] rounded-lg border px-3 py-2 text-sm font-medium ${
-                    Number(form.deliveryMarkupPercent) === p
-                      ? 'border-brand-400 bg-brand-400/15 text-brand-600'
-                      : 'border-line text-muted hover:bg-canvas'
-                  }`}
-                >
-                  {p}%
-                </button>
-              ))}
-              <input
-                type="number" min="0" max="100" step="0.5"
-                value={form.deliveryMarkupPercent ?? 0}
-                onChange={(e) => set('deliveryMarkupPercent', e.target.value)}
-                className="w-20 rounded-lg border border-line bg-canvas px-3 py-2 text-sm"
-                placeholder="Boshqa"
-              />
-            </div>
-
-            {Number(form.deliveryMarkupPercent) > 0 && (
-              <div className="mt-2 rounded-lg bg-canvas px-3 py-2 text-xs text-muted">
-                {isStore ? 'Do‘konda' : 'Zalda'} <b className="text-ink">10 000</b> so&apos;m bo&apos;lgan {isStore ? 'mahsulot' : 'taom'}
-                yetkazishda{' '}
-                <b className="text-brand-600">
-                  {Math.round(10000 * (1 + Number(form.deliveryMarkupPercent) / 100))
-                    .toLocaleString('ru-RU')}
-                </b>{' '}
-                so&apos;m ko&apos;rinadi
-              </div>
-            )}
+            <MarkupRequestField isStore={isStore} />
           </Field>
 
         </Section>

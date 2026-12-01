@@ -21,9 +21,10 @@ export const panelApi = {
   // Yetkazish rejimi (LokmaGo belgilaydi) va 'both' rejimida buyurtma bo'yicha tanlov
   getCourierSettings: () => apiFetch('/panel/courier-settings'),
   setCourierParty: (orderId, party) => apiFetch(`/panel/orders/${orderId}/courier-party`, { method: 'POST', body: JSON.stringify({ party }) }),
-  setDeliveryMarkup: (percent) => apiFetch('/panel/delivery-markup', {
-    method: 'PATCH', body: JSON.stringify({ deliveryMarkupPercent: percent }),
-  }),
+  // Ustama endi faqat admin tasdig'i bilan o'zgaradi: so'rov yuboriladi (server: /panel/markup-request)
+  getMarkupRequest: () => apiFetch('/panel/markup-request'),
+  sendMarkupRequest: (percent) => apiFetch('/panel/markup-request', { method: 'POST', body: JSON.stringify({ percent }) }),
+  cancelMarkupRequest: () => apiFetch('/panel/markup-request', { method: 'DELETE' }),
 
   // Reklama (banner) so'rovlari — ikki tur: restoran yoki taom
   getAds: () => apiFetch('/panel/ads'),
@@ -240,6 +241,10 @@ export const adminApi = {
   updateMarketCategory: (key, data) => apiFetch(`/admin/market-categories/${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteMarketCategory: (key) => apiFetch(`/admin/market-categories/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   // ── Muammoli mijozlar (mijoz buyurtmadan voz kechdi) ──
+  // Yetkazish narx ustamasi so'rovlari (restoran yuboradi, admin hal qiladi)
+  markupRequests: (status = 'pending') => apiFetch(`/admin/markup-requests?status=${status}`),
+  approveMarkup: (id) => apiFetch(`/admin/markup-requests/${id}/approve`, { method: 'POST' }),
+  rejectMarkup: (id, reason) => apiFetch(`/admin/markup-requests/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
   incidents: (status) => apiFetch(`/admin/incidents${status ? `?status=${status}` : ''}`),
   incident: (id) => apiFetch(`/admin/incidents/${id}`),
   decideIncident: (id, d) => apiFetch(`/admin/incidents/${id}/decide`, { method: 'POST', body: JSON.stringify(d) }),

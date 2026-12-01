@@ -55,6 +55,7 @@ const adminNav = [
   { group: "Jamoa", to: "/staff", icon: "ti-users-group", label: "Xodimlar", page: "staff", adminOnly: true },
 
   // ── pastki blok (sarlavhasiz): Sozlamalar eng pastda ──
+  { to: "/markup-requests", icon: "ti-percentage", label: "Narx ustamasi so'rovlari", page: "billing" },
   { to: "/incidents", icon: "ti-user-x", label: "Muammoli mijozlar", page: "orders" },
   { to: "/morning-checks", icon: "ti-sunrise", label: "Ertalabki tekshiruv", page: "restaurants" },
   { to: "/settings", icon: "ti-settings", label: "Sozlamalar", page: "settings" },
