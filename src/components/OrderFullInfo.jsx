@@ -150,6 +150,14 @@ export function OrderFullInfo({ order, compact = false }) {
             )}
           </div>
 
+          {/* Mijozning restoranga umumiy izohi */}
+          {order.customerNote && (
+            <div className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-amber-900" data-testid="customer-note">
+              <i className="ti ti-message-2 mt-[1px] flex-none text-[12px]" />
+              <span className="break-words whitespace-pre-line"><b>Mijoz izohi:</b> {order.customerNote}</span>
+            </div>
+          )}
+
           {/* Taom izohlari */}
           {notes.length > 0 && (
             <div className="space-y-0.5 rounded-lg bg-amber-50/70 px-2 py-1.5 text-amber-900">

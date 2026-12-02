@@ -454,6 +454,15 @@ export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispat
             <span className="text-muted">{som(it.unitPrice * it.quantity)}</span>
           </div>
         ))}
+        {/* Mijozning ixtiyoriy izohi (savatda yozgan) — olib ketish va yetkazishda ham ko'rinadi */}
+        {o.customerNote && (
+          <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5" role="note" data-testid="customer-note">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
+              <i className="ti ti-message-2 text-sm" /> Mijoz izohi
+            </div>
+            <div className="mt-1 whitespace-pre-line break-words text-sm text-ink">{o.customerNote}</div>
+          </div>
+        )}
         {/* LokmaGo sovg'a-bonusi: taomga QO'SHIB mijozga BEPUL beriladi, puli LokmaGo tomonidan qoplanadi */}
         {o.bonusItems?.length > 0 && (
           <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5" role="note">
