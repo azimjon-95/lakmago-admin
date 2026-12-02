@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { SOCKET_URL, getToken } from '@/api/client';
+import { SOCKET_URL, getToken, ensureFreshToken } from '@/api/client';
 
 // Butun panel uchun BITTA socket ulanishi.
 let socket = null;
@@ -12,7 +12,8 @@ export function getSocket() {
        * XAVFSIZLIK: server admin/restoran xonasiga FAQAT token bilan qo'shadi (sockets/panelSocketAuth.js).
        * Funksiya shaklida — har (qayta) ulanishda JORIY token olinadi (qayta login, token yangilanishi).
        */
-      auth: (cb) => cb(getToken() ? { token: getToken() } : {}),
+      // Qayta ulanishdan oldin token yangilanadi (qisqa PANEL_ACCESS_TTL'da bo'sh turgan panel ham xonaga kirsin)
+      auth: (cb) => { ensureFreshToken().catch(() => {}).finally(() => cb(getToken() ? { token: getToken() } : {})); },
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionDelay: 1000,

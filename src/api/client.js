@@ -3,6 +3,7 @@ import { resilientFetch } from '@/lib/resilientFetch';
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
 
 const TOKEN_KEY = 'lokmago_panel_token';
+const REFRESH_KEY = 'lokmago_panel_refresh';
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY) ?? '';
@@ -10,11 +11,92 @@ export function getToken() {
 export function setToken(t) {
   localStorage.setItem(TOKEN_KEY, t);
 }
+export function getRefreshToken() {
+  try { return localStorage.getItem(REFRESH_KEY) ?? ''; } catch { return ''; }
+}
+export function setRefreshToken(t) {
+  try { if (t) localStorage.setItem(REFRESH_KEY, t); else localStorage.removeItem(REFRESH_KEY); } catch { /* */ }
+}
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
+  setRefreshToken('');
+}
+
+/*
+ * ═══ PANEL SESSIYASI (server: /auth/panel/refresh, docs/API-XAVFSIZLIK.md) ═══
+ * Access token qisqa bo'lishi mumkin (server PANEL_ACCESS_TTL, masalan 15 daqiqa). Muddati tugashiga
+ * 60 s qolganda — oldindan, 401 kelsa — keyin, refresh token bilan JIMGINA yangilanadi (bitta so'rov,
+ * parallel chaqiruvlar uni kutadi). Refresh token yo'q (eski login) — avvalgidek "Sessiya tugadi".
+ */
+let refreshing = null;
+
+function tokenExpMs(t) {
+  try {
+    const p = JSON.parse(atob(String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return Number(p.exp) * 1000 || 0;
+  } catch { return 0; }
+}
+
+export function refreshPanelSession() {
+  const rt = getRefreshToken();
+  if (!rt) return Promise.resolve(false);
+  if (!refreshing) {
+    refreshing = (async () => {
+      try {
+        const res = await resilientFetch(`${API_BASE}/auth/panel/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Lokma-Client': 'admin' },
+          body: JSON.stringify({ refreshToken: rt }),
+        });
+        if (res.status === 404) return false;            // eski server — refresh yo'q
+        if (!res.ok) { if (res.status === 401) clearToken(); return false; }
+        const j = await res.json();
+        if (!j.token) return false;
+        setToken(j.token);
+        setRefreshToken(j.refreshToken || '');
+        return true;
+      } catch {
+        return false;   // tarmoq — tokenlar saqlanadi, keyingi urinishda qayta
+      } finally {
+        refreshing = null;
+      }
+    })();
+  }
+  return refreshing;
+}
+
+/** Muddati tugashiga 60 s qolgan bo'lsa — oldindan yangilash (fayl yuklash/yuklab olishdan oldin ham) */
+export async function ensureFreshToken() {
+  const t = getToken();
+  if (!t || !getRefreshToken()) return;
+  const exp = tokenExpMs(t);
+  if (exp && exp - Date.now() < 60_000) await refreshPanelSession();
+}
+
+// Login va refresh'ning o'zi yangilanmaydi (cheksiz aylanish bo'lmasin); /auth/me — yangilanadi (ilova ochilishi)
+const NO_REFRESH = (path) => path === '/auth/login' || path.startsWith('/auth/panel/');
+
+/*
+ * Fon taymeri: panel ochiq turgan bo'lsa (hech narsa bosilmasa ham) token muddati tugashidan oldin yangilanadi —
+ * jonli buyurtmalar socket'i qayta ulanganda yaroqli token bilan kiradi. Refresh token yo'q bo'lsa — hech narsa.
+ */
+let keeper = null;
+export function startTokenKeeper() {
+  if (keeper || typeof window === 'undefined') return;
+  keeper = setInterval(() => { ensureFreshToken().catch(() => {}); }, 30_000);
+  document.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'visible') ensureFreshToken().catch(() => {}); });
 }
 
 export async function apiFetch(path, options = {}) {
+  if (!NO_REFRESH(path)) await ensureFreshToken();
+  let res = await rawApiFetch(path, options);
+  if (res.status === 401 && !NO_REFRESH(path) && getRefreshToken()) {
+    if (await refreshPanelSession()) res = await rawApiFetch(path, options);
+  }
+  return handleResponse(res);
+}
+
+async function rawApiFetch(path, options = {}) {
   // Vaqt chegarasi + o'qishda qayta urinish (lib/resilientFetch.js)
   let res;
   try {
@@ -22,10 +104,12 @@ export async function apiFetch(path, options = {}) {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        'X-Lokma-Client': 'admin',
         ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
         ...options.headers,
       },
     });
+    return res;
   } catch (e) {
     /*
      * Brauzer tarmoq darajasidagi xatoni ("Load failed" — Safari, "Failed to fetch" — Chrome) texnik matn bilan
@@ -37,6 +121,9 @@ export async function apiFetch(path, options = {}) {
     }
     throw e;
   }
+}
+
+async function handleResponse(res) {
   if (res.status === 401) {
     clearToken();
     throw new Error('Sessiya tugadi. Qaytadan kiring.');
@@ -68,9 +155,11 @@ export async function downloadFile(path) {
    * Katta hisobot (Excel) tayyorlanishi 15 soniyadan oshishi
    * mumkin — yuklab olish uchun chegara 60 soniya.
    */
+  await ensureFreshToken();
   const res = await resilientFetch(`${API_BASE}${path}`, {
     timeoutMs: 60000,
     headers: {
+      'X-Lokma-Client': 'admin',
       ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
     },
   });
@@ -101,12 +190,19 @@ export async function downloadFile(path) {
  *   onProgress(0..1) — fayl serverga yuklanish ulushi. 1 bo'lgach server hali
  *   Telegram'ga uzatyapti bo'lishi mumkin (javob kelguncha).
  */
-export function uploadForm(path, formData, { onProgress, timeoutMs = 10 * 60_000, signal } = {}) {
+export async function uploadForm(path, formData, opts = {}) {
+  // Uzoq yuklashdan oldin token yangilansin (yarim yo'lda muddati tugab, fayl qayta yuklanmasin)
+  await ensureFreshToken();
+  return uploadFormRaw(path, formData, opts);
+}
+
+function uploadFormRaw(path, formData, { onProgress, timeoutMs = 10 * 60_000, signal } = {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE}${path}`);
     // Content-Type QO'YILMAYDI — brauzer multipart chegarasini o'zi qo'yadi
     if (getToken()) xhr.setRequestHeader('Authorization', `Bearer ${getToken()}`);
+    xhr.setRequestHeader('X-Lokma-Client', 'admin');
     xhr.timeout = timeoutMs;
 
     // Yuklash foizi har doim kuzatiladi: tarmoq xatosining SABABINI aynan shu ajratadi (pastga qarang)
@@ -184,11 +280,18 @@ const CHUNK_PARALLEL = 3;
 const CHUNK_RETRY_MS = [800, 1600, 3000, 5000, 8000, 12000];
 const CHUNK_TIMEOUT_MS = 60_000;
 
-function putChunk(url, blob, { onProgress, signal }) {
+// Har bo'lak oldidan token tekshiriladi — ko'p daqiqalik yuklashda qisqa access token muddati tugab qolmasin
+async function putChunk(url, blob, opts) {
+  await ensureFreshToken();
+  return putChunkRaw(url, blob, opts);
+}
+
+function putChunkRaw(url, blob, { onProgress, signal }) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('X-Lokma-Client', 'admin');
     if (getToken()) xhr.setRequestHeader('Authorization', `Bearer ${getToken()}`);
     xhr.timeout = CHUNK_TIMEOUT_MS;
     if (xhr.upload) xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded); };

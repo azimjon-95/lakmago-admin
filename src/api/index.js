@@ -1,12 +1,17 @@
-import { apiFetch, setToken, clearToken, getToken, downloadFile, uploadForm, uploadVideoChunked, uploadApkChunked } from './client.js';
+import { apiFetch, setToken, clearToken, getToken, getRefreshToken, setRefreshToken, ensureFreshToken, downloadFile, uploadForm, uploadVideoChunked, uploadApkChunked } from './client.js';
 
 // ===== Autentifikatsiya =====
 export const auth = {
   login: (login, password) =>
     apiFetch('/auth/login', { method: 'POST', body: JSON.stringify({ login, password }) }),
   me: () => apiFetch('/auth/me'),
-  logout: () => clearToken(),
-  saveToken: (t) => setToken(t),
+  logout: () => {
+    // Serverdagi panel sessiyasi ham yopiladi (refresh token boshqa joyda ishlatilmasin); xato — jim
+    const rt = getRefreshToken();
+    if (rt) apiFetch('/auth/panel/logout', { method: 'POST', body: JSON.stringify({ refreshToken: rt }) }).catch(() => {});
+    clearToken();
+  },
+  saveToken: (t, refreshToken) => { setToken(t); if (refreshToken !== undefined) setRefreshToken(refreshToken || ''); },
   token: getToken,
 };
 
@@ -241,6 +246,8 @@ export const adminApi = {
   updateMarketCategory: (key, data) => apiFetch(`/admin/market-categories/${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteMarketCategory: (key) => apiFetch(`/admin/market-categories/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   // ── Muammoli mijozlar (mijoz buyurtmadan voz kechdi) ──
+  // API xavfsizlik monitori (faqat bosh admin) — server docs/API-XAVFSIZLIK.md
+  securitySummary: (hours = 24) => apiFetch(`/admin/security/summary?hours=${hours}`),
   // Yetkazish narx ustamasi so'rovlari (restoran yuboradi, admin hal qiladi)
   markupRequests: (status = 'pending') => apiFetch(`/admin/markup-requests?status=${status}`),
   approveMarkup: (id) => apiFetch(`/admin/markup-requests/${id}/approve`, { method: 'POST' }),
@@ -250,7 +257,8 @@ export const adminApi = {
   decideIncident: (id, d) => apiFetch(`/admin/incidents/${id}/decide`, { method: 'POST', body: JSON.stringify(d) }),
   // Rasm token bilan olinadi (<img src> sarlavha yubora olmaydi) → blob URL
   incidentPhotoUrl: async (id) => {
-    const res = await fetch(`${import.meta.env.VITE_API_URL ?? '/api'}/admin/incidents/${id}/photo`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    await ensureFreshToken();
+    const res = await fetch(`${import.meta.env.VITE_API_URL ?? '/api'}/admin/incidents/${id}/photo`, { headers: { Authorization: `Bearer ${getToken()}`, 'X-Lokma-Client': 'admin' } });
     if (!res.ok) return null;
     return URL.createObjectURL(await res.blob());
   },
