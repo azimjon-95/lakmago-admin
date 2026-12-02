@@ -432,6 +432,9 @@ export const adminApi = {
   setAppReleaseActive: (id, active) => apiFetch(`/admin/app-releases/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) }),
   notifyAppRelease: (id, audience) => apiFetch(`/admin/app-releases/${id}/notify`, { method: 'POST', body: JSON.stringify({ audience }) }),
   updateAppConfig: (d) => apiFetch('/admin/app-config', { method: 'PATCH', body: JSON.stringify(d) }),
+  getAppVersions: () => apiFetch('/admin/app-versions'),
+  saveAppVersion: (platform, d) => apiFetch(`/admin/app-versions/${platform}`, { method: 'PUT', body: JSON.stringify(d) }),
+  verifyAppVersion: (platform, d) => apiFetch(`/admin/app-versions/${platform}/verify`, { method: 'POST', body: JSON.stringify(d || {}) }),
   getChannelStats: (from, to) => apiFetch(`/admin/stats/channels?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   // Taom takliflari push'i (mijoz ilovasi): sozlama + statistika, namuna, sinov
   getPromoPush: () => apiFetch('/admin/promo-push'),

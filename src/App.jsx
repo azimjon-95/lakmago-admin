@@ -57,6 +57,7 @@ const RevenuePage = lazy(() => import('@/pages/admin/RevenuePage').then((m) => (
 const BannersPage = lazy(() => import('@/pages/admin/BannersPage').then((m) => ({ default: m.BannersPage })));
 const GiftBonusPage = lazy(() => import('@/pages/admin/gift/GiftBonusPage').then((m) => ({ default: m.GiftBonusPage })));
 const PromoModalsPage = lazy(() => import('@/pages/admin/promo/PromoModalsPage').then((m) => ({ default: m.PromoModalsPage })));
+const AppVersionsPage = lazy(() => import('@/pages/admin/app/AppVersionsPage').then((m) => ({ default: m.AppVersionsPage })));
 const AppSettingsPage = lazy(() => import('@/pages/admin/app/AppSettingsPage').then((m) => ({ default: m.AppSettingsPage })));
 const RestaurantAppPage = lazy(() => import('@/pages/admin/app/RestaurantAppPage').then((m) => ({ default: m.RestaurantAppPage })));
 const OrdersMonitorPage = lazy(() => import('@/pages/admin/OrdersMonitorPage').then((m) => ({ default: m.OrdersMonitorPage })));
@@ -188,6 +189,7 @@ function AdminRoutes() {
         <Route path="/promo-modals" element={<Guarded page="banners"><PromoModalsPage /></Guarded>} />
         <Route path="/gift-bonuses" element={<Guarded page="banners"><GiftBonusPage /></Guarded>} />
         <Route path="/app-settings" element={<AdminOnly><AppSettingsPage /></AdminOnly>} />
+        <Route path="/app-versions" element={<AdminOnly><AppVersionsPage /></AdminOnly>} />
         <Route path="/restaurant-app" element={<AdminOnly><RestaurantAppPage /></AdminOnly>} />
         <Route path="/settings" element={<Guarded page="settings"><SettingsPage /></Guarded>} />
         <Route path="/billing" element={<Guarded page="billing"><BillingPage /></Guarded>} />

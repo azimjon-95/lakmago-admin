@@ -17,6 +17,7 @@ const TEMPLATES = [
   ['coupon', 'Kupon', 'Chegirma chiptasi, uzib olinadigan pastki qism'],
   ['sunburst', 'Nurlar', "To'q sariq nurlar, oq sarlavha"],
   ['image', 'Faqat rasm', "Matnsiz: rasm butun oynani chetdan-chetgacha qoplaydi"],
+  ['standard', 'Standart', "Logo, sarlavha, matn, 3 tagacha qator, tugma va «Keyinroq»"],
 ];
 const INSTALL = '__install_app__';
 const LINKS = [['', 'Faqat yopiladi'], ['/', 'Bosh sahifa'], ['/market', 'Market'], [INSTALL, 'Ilovani yuklab olish (App Store / Google Play)'], ['custom', 'Boshqa havola']];
@@ -46,7 +47,7 @@ const MAX_ACTIVE = 10;
 const LIMIT = { title: 90, footer: 70 };
 const visibleLen = (s) => String(s || '').replace(/\*/g, '').length;
 
-const EMPTY = { template: 'brush', title: '', footer: '', imageUrl: '', link: '', active: false, frequency: 'daily', startsAt: '', endsAt: '', audience: 'all', cta: 'link', buttons: [], format: 'center', showClose: true, backdropClose: false, priority: 0, customer: 'all', delaySec: 2, limits: { ...LIMITS_DEFAULT }, anim: { ...ANIM_DEFAULT } };
+const EMPTY = { template: 'brush', title: '', footer: '', body: '', items: [], imageUrl: '', link: '', active: false, frequency: 'daily', startsAt: '', endsAt: '', audience: 'all', cta: 'link', buttons: [], format: 'center', showClose: true, backdropClose: false, priority: 0, customer: 'all', delaySec: 2, limits: { ...LIMITS_DEFAULT }, anim: { ...ANIM_DEFAULT } };
 
 const BTN = { label: 24, max: 2 };
 const LINK_RE = /^(\/(?!\/)\S*|https:\/\/\S+)$/;
@@ -169,7 +170,7 @@ export function PromoModalsPage() {
   );
 }
 
-const pick = (p) => ({ format: p.format || 'center', showClose: p.showClose !== false, backdropClose: p.backdropClose === true, priority: Number(p.priority) || 0, customer: p.customer || 'all', delaySec: p.delaySec ?? 2, limits: { ...LIMITS_DEFAULT, ...(p.limits || {}) }, anim: { ...ANIM_DEFAULT, ...(p.anim || {}) }, template: p.template, title: p.title, footer: p.footer, imageUrl: p.imageUrl, link: p.link, frequency: p.frequency, startsAt: p.startsAt || null, endsAt: p.endsAt || null, audience: p.audience || 'all', cta: p.cta || 'link', buttons: (p.buttons || []).map((b) => ({ label: b.label, link: b.link })) });
+const pick = (p) => ({ format: p.format || 'center', showClose: p.showClose !== false, backdropClose: p.backdropClose === true, priority: Number(p.priority) || 0, customer: p.customer || 'all', delaySec: p.delaySec ?? 2, limits: { ...LIMITS_DEFAULT, ...(p.limits || {}) }, anim: { ...ANIM_DEFAULT, ...(p.anim || {}) }, template: p.template, title: p.title, footer: p.footer, body: p.body || '', items: p.items || [], imageUrl: p.imageUrl, link: p.link, frequency: p.frequency, startsAt: p.startsAt || null, endsAt: p.endsAt || null, audience: p.audience || 'all', cta: p.cta || 'link', buttons: (p.buttons || []).map((b) => ({ label: b.label, link: b.link })) });
 
 /* Statistika: ko'rishlar, noyob, bosilgan, CTR, yopilgan, konversiya (noyob bosgan / noyob ko'rgan) */
 function Stats({ p }) {
@@ -452,6 +453,28 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                       </span>
                       <input className={FIELD} value={f.footer} onChange={(e) => set('footer')(e.target.value)} placeholder="*LokmaGo* bilan buyurtma qiling — sovg‘a oling!" />
                     </label>
+
+                    {f.template === 'standard' && (
+                      <>
+                        <label className="block min-w-0">
+                          <span className="mb-1.5 flex items-center justify-between gap-2 text-sm font-semibold text-ink">
+                            <span>Matn <span className="font-normal text-muted">(ixtiyoriy)</span></span>
+                            <span className={`text-xs font-normal ${(f.body || '').length > 160 ? 'text-red-600' : 'text-muted'}`}>{(f.body || '').length}/160</span>
+                          </span>
+                          <textarea rows={2} className={`${FIELD} resize-none`} value={f.body || ''} onChange={(e) => set('body')(e.target.value)} placeholder="Chegirma barcha restoranlarda amal qiladi." />
+                        </label>
+                        <div className="block min-w-0">
+                          <span className="mb-1.5 block text-sm font-semibold text-ink">Qatorlar <span className="font-normal text-muted">(ixtiyoriy, 3 tagacha — «Yangi imkoniyatlar» uchun)</span></span>
+                          <div className="space-y-2">
+                            {[0, 1, 2].map((i) => (
+                              <input key={i} className={FIELD} maxLength={40} value={(f.items || [])[i] || ''} placeholder={['Joyda ovqatlanish (Dine-in)', 'Stol band qilish', 'QR orqali buyurtma'][i]}
+                                onChange={(e) => { const a = [...(f.items || []), '', '', ''].slice(0, 3); a[i] = e.target.value; set('items')(a.filter((x, j) => x.trim() || a.slice(j + 1).some((y) => y.trim()))); }} />
+                            ))}
+                          </div>
+                          <span className="mt-1.5 block text-xs leading-snug text-muted">Pastki yozuv — asosiy tugma nomi (masalan «Buyurtma berish»). «Keyinroq» tugmasi o‘zi qo‘shiladi.</span>
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
 
