@@ -8,6 +8,10 @@ import { adminApi } from '@/api';
  */
 const TYPE_LABELS = {
   browser_direct: 'API brauzer manzil satridan ochildi',
+  ai_agent: 'AI-agent (GPTBot, ClaudeBot…)',
+  script_client: 'Skript / dasturchi asbobi (curl, python…)',
+  headless: 'Avtomatlashtirilgan brauzer',
+  bot: 'Bot / krauler',
   foreign_origin: 'Begona saytdan so‘rov',
   no_credential: 'Isbotsiz so‘rov (token ham, ilova sessiyasi ham yo‘q)',
   bad_client_session: 'Yaroqsiz/eskirgan ilova sessiyasi',
