@@ -44,6 +44,7 @@ const RestaurantSettingsPage = lazy(() => import('@/pages/admin/RestaurantSettin
 const RestaurantDetailPage = lazy(() => import('@/pages/admin/RestaurantDetailPage').then((m) => ({ default: m.RestaurantDetailPage })));
 const UsersPage = lazy(() => import('@/pages/admin/UsersPage').then((m) => ({ default: m.UsersPage })));
 const SettingsPage = lazy(() => import('@/pages/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const MonitoringPage = lazy(() => import('@/pages/admin/MonitoringPage').then((m) => ({ default: m.MonitoringPage })));
 const SecurityPage = lazy(() => import('@/pages/admin/SecurityPage').then((m) => ({ default: m.SecurityPage })));
 const MarkupRequestsPage = lazy(() => import('@/pages/admin/MarkupRequestsPage').then((m) => ({ default: m.MarkupRequestsPage })));
 const BillingPage = lazy(() => import('@/pages/admin/BillingPage').then((m) => ({ default: m.BillingPage })));
@@ -171,6 +172,7 @@ function AdminRoutes() {
         <Route path="/restaurants" element={<Guarded page="restaurants"><RestaurantsPage /></Guarded>} />
         {/* Muammoli mijozlar — buyurtmadan voz kechish so'rovlari, naqd o'chirish, bloklash */}
         <Route path="/security" element={<AdminOnly><SecurityPage /></AdminOnly>} />
+        <Route path="/monitoring" element={<AdminOnly><MonitoringPage /></AdminOnly>} />
         <Route path="/markup-requests" element={<Guarded page="billing"><MarkupRequestsPage /></Guarded>} />
         <Route path="/incidents" element={<Guarded page="orders"><IncidentsPage /></Guarded>} />
         <Route path="/restaurants/new" element={<Guarded page="restaurants"><CreateRestaurantLayout /></Guarded>}>

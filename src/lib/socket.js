@@ -50,6 +50,14 @@ export function joinAdmin() {
   if (s.connected) s.emit('join:admin');
 }
 
+// Jonli monitoring va xavfsizlik hodisalari — faqat bosh admin (server ham tekshiradi). Sahifadan chiqqanda leaveSecurity().
+export function joinSecurity() {
+  rooms.add('join:security|');
+  const s = getSocket();
+  if (s.connected) s.emit('join:security');
+}
+export function leaveSecurity() { rooms.delete('join:security|'); }
+
 // Restoran o'z buyurtma va bronlarini eshitadi
 export function joinRestaurant(restaurantId) {
   if (!restaurantId) return;

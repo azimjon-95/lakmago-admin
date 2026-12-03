@@ -248,6 +248,11 @@ export const adminApi = {
   // ── Muammoli mijozlar (mijoz buyurtmadan voz kechdi) ──
   // API xavfsizlik monitori (faqat bosh admin) — server docs/API-XAVFSIZLIK.md
   securitySummary: (hours = 24) => apiFetch(`/admin/security/summary?hours=${hours}`),
+  // Jonli monitoring: tezlik, yuk, xatolar + xavfsizlik hodisalari (kim, qachon, qayerdan, nima oldi)
+  monitoringLive: (minutes = 15) => apiFetch(`/admin/monitoring/live?minutes=${minutes}`),
+  monitoringHistory: (hours = 24) => apiFetch(`/admin/monitoring/history?hours=${hours}`),
+  securityIncidents: (status = 'open') => apiFetch(`/admin/security/incidents?status=${status}&limit=100`),
+  updateSecurityIncident: (id, d) => apiFetch(`/admin/security/incidents/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
   // Yetkazish narx ustamasi so'rovlari (restoran yuboradi, admin hal qiladi)
   markupRequests: (status = 'pending') => apiFetch(`/admin/markup-requests?status=${status}`),
   approveMarkup: (id) => apiFetch(`/admin/markup-requests/${id}/approve`, { method: 'POST' }),
