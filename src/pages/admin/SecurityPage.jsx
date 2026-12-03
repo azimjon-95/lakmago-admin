@@ -7,6 +7,8 @@ import { adminApi } from '@/api';
  * Maqsad: "enforce" ga o'tishdan OLDIN rasmiy ilovalar xato bermayotganini ko'rish. Rejimlar .env da.
  */
 const TYPE_LABELS = {
+  browser_direct: 'API brauzer manzil satridan ochildi',
+  foreign_origin: 'Begona saytdan so‘rov',
   no_credential: 'Isbotsiz so‘rov (token ham, ilova sessiyasi ham yo‘q)',
   bad_client_session: 'Yaroqsiz/eskirgan ilova sessiyasi',
   bad_bearer: 'Yaroqsiz token',
