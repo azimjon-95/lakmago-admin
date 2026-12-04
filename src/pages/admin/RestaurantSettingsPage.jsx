@@ -4,6 +4,7 @@ import { adminApi } from '@/api';
 import { NumberInput, MoneyInput } from '@/components/form/NumberInput';
 import { MapPicker } from '@/components/MapPicker';
 import { ImageUpload } from '@/components/ImageUpload';
+import { CoverImagesField } from '@/components/CoverImagesField';
 import { useTempValue } from '@/hooks/useTempFlag';
 import { RestaurantPayoutSection } from './RestaurantPayoutSection';
 import { RestaurantDeliverySection } from './RestaurantDeliverySection';
@@ -60,6 +61,7 @@ export function RestaurantSettingsPage() {
             pickupEnabled: r.pickupEnabled !== false,
             name: r.name,
             imageUrl: r.imageUrl || '',
+            coverImages: Array.isArray(r.coverImages) ? r.coverImages : [],
             // Joylashuv — kuryer va mijoz topishi uchun
             address: r.address || '',
             landmark: r.landmark || '',
@@ -135,6 +137,15 @@ export function RestaurantSettingsPage() {
             label=""
             aspect="16/9"
           />
+        </section>
+
+        {/* Ichki sahifa muqovasi (slayder) — tashqi banner'dan alohida */}
+        <section className="bg-surface border border-line rounded-2xl p-5">
+          <h2 className="text-sm font-semibold text-ink mb-1 flex items-center gap-2">
+            <i className="ti ti-slideshow text-brand-600" /> Ichki banner (slayd)
+          </h2>
+          <p className="text-xs text-muted mb-4">Restoran ichiga kirganda tepada ko'rinadi. Yuklanmasa — oddiy muassasa rasmi ko'rinadi</p>
+          <CoverImagesField value={form.coverImages} onChange={(v) => set('coverImages', v)} />
         </section>
 
         {/* Ish tartibi */}

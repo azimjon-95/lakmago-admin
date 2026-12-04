@@ -236,6 +236,9 @@ export const panelApi = {
   getBanner: () => apiFetch('/panel/banner'),
   setBanner: (data) => apiFetch('/panel/banner', { method: 'PUT', body: JSON.stringify(data) }),
   deleteBanner: () => apiFetch('/panel/banner', { method: 'DELETE' }),
+  // Ichki sahifa muqovasi (slayder, ≤6 rasm)
+  getCoverImages: () => apiFetch('/panel/cover-images'),
+  setCoverImages: (images) => apiFetch('/panel/cover-images', { method: 'PUT', body: JSON.stringify({ images }) }),
 };
 
 // ===== Admin paneli API (role: admin) =====
