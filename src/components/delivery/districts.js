@@ -34,6 +34,8 @@ export function useDistricts() {
 }
 
 export const districtName = (list, id) => (list.find((d) => d.id === id)?.uz) || id || '—';
+/** Nom — kutmasdan (yuklangan ro'yxat yoki zaxira). Kartalar va jumlalar uchun. */
+export const districtLabel = (id) => districtName(cache || FALLBACK, id);
 
 export const COURIER_MODES = [
   { id: 'own', title: 'O‘z kuryeri', hint: 'Restoran o‘zi yetkazadi. Yetkazish puli 100% restoranga (hozirgidek).' },

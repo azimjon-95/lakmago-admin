@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi } from '@/api';
 import { ImageUpload } from '@/components/ImageUpload';
 import { confirm } from '@/components/ui/confirm';
+import { DistrictScopePicker } from '@/components/DistrictScopePicker';
+import { districtLabel } from '@/components/delivery/districts';
 
 /*
  * ═══ LOKMAGO SOVG'A-BONUSI — ADMIN BOSHQARUVI ═══
@@ -23,11 +25,20 @@ const STEPS_FD = [['gift', 'Aksiya'], ['cond', 'Shart'], ['when', 'Muddat']];
 // Aksiya davomiyligi: boshlanishdan (yoki hozirdan) shuncha kun
 const DURATIONS = [[3, '3 kun'], [7, '1 hafta'], [14, '2 hafta'], [30, '1 oy']];
 const isFD = (r) => r?.reward === 'free_delivery';
+/** Hudud jumlasi: tanlanmagan — bo'sh; tanlangan — " (faqat Pop tumani, Chust tumani hududida)" */
+/** Kimlarga: restoranlar + hudud (bitta tushunarli ibora) */
+function whoText(r) {
+  const ds = (r?.districtIds || []).map(districtLabel).join(', ');
+  if (r.scope === 'include') return `${r.restaurantIds.length} ta tanlangan restoranda${districtsText(r)}`;
+  if (r.scope === 'exclude') return ds ? `${ds} hududidagi ${r.restaurantIds.length} ta restorandan tashqari barcha restoranlarda` : `${r.restaurantIds.length} ta restorandan tashqari barcha joyda`;
+  return ds ? `${ds} hududidagi barcha restoranlarda` : 'barcha restoranlarda';
+}
+export const districtsText = (r) => ((r?.districtIds || []).length ? ` (faqat ${r.districtIds.map(districtLabel).join(', ')} hududida)` : '');
 const FIELD = 'inp !w-full min-w-0 max-w-full !text-base sm:!text-sm';
 
 const EMPTY = {
   reward: 'gift', name: '', itemName: '', imageUrl: '', quantity: 1, reimburse: 0, minAmount: 100_000, maxAmount: 0, basis: 'menu',
-  active: false, scope: 'all', restaurantIds: [], kinds: [...FOOD], fulfillments: ['delivery', 'pickup'], paymentMethods: [], channels: [],
+  active: false, scope: 'all', restaurantIds: [], kinds: [...FOOD], fulfillments: ['delivery', 'pickup'], paymentMethods: [], channels: [], districtIds: [],
   startsAt: '', endsAt: '', weekdays: [], hourFrom: '', hourTo: '',
   perCustomerPerDay: 0, perCustomerTotal: 0, perDeviceTotal: 0, dailyLimit: 0, totalLimit: 0, budget: 0,
 };
@@ -48,7 +59,7 @@ export function describe(r) {
   if (isFD(r)) return describeFD(r);
   const amount = r.basis === 'paid' ? 'chegirmalardan keyin taomlar summasi' : 'taomlar narxi';
   const range = r.maxAmount > 0 ? `${som(r.minAmount)} dan ${som(r.maxAmount)} so‘mgacha` : `${som(r.minAmount)} so‘mdan oshgan`;
-  const who = r.scope === 'include' ? `${r.restaurantIds.length} ta tanlangan restoranda` : r.scope === 'exclude' ? `${r.restaurantIds.length} ta restorandan tashqari barcha joyda` : 'barcha restoranlarda';
+  const who = whoText(r);
   const pay = r.reimburse > 0
     ? `LokmaGo restoranga har bir dona uchun ${som(r.reimburse)} so‘m to‘laydi.`
     : 'Restoranga qoplash belgilanmagan (0 so‘m) — restoran o‘z hisobidan beradi.';
@@ -62,7 +73,7 @@ export function describe(r) {
 function describeFD(r) {
   const amount = r.basis === 'paid' ? 'chegirmalardan keyin taomlar summasi' : 'taomlar narxi';
   const range = r.maxAmount > 0 ? `${som(r.minAmount)} dan ${som(r.maxAmount)} so‘mgacha` : `${som(r.minAmount)} so‘mdan oshgan`;
-  const who = r.scope === 'include' ? `${r.restaurantIds.length} ta tanlangan restoranda` : r.scope === 'exclude' ? `${r.restaurantIds.length} ta restorandan tashqari barcha joyda` : 'barcha restoranlarda';
+  const who = whoText(r);
   const ch = (r.channels || []).map((k) => CHANNEL_SHORT[k] || k);
   const where = ch.length ? ` (faqat: ${ch.join(', ')} orqali)` : '';
   const limit = r.perCustomerTotal > 0 ? ` Bitta mijozga ko‘pi bilan ${r.perCustomerTotal} marta (mijozga aytilmaydi).` : ' Mijozga cheklovsiz.';
@@ -149,14 +160,14 @@ export function GiftBonusPage() {
 
 const pick = (r) => ({
   reward: isFD(r) ? 'free_delivery' : 'gift', name: r.name, itemName: r.itemName, imageUrl: r.imageUrl || '', quantity: r.quantity, reimburse: r.reimburse, minAmount: r.minAmount, maxAmount: r.maxAmount, basis: r.basis,
-  scope: r.scope, restaurantIds: r.restaurantIds || [], kinds: r.kinds, fulfillments: r.fulfillments, paymentMethods: r.paymentMethods || [], channels: r.channels || [],
+  scope: r.scope, restaurantIds: r.restaurantIds || [], kinds: r.kinds, fulfillments: r.fulfillments, paymentMethods: r.paymentMethods || [], channels: r.channels || [], districtIds: r.districtIds || [],
   startsAt: r.startsAt || null, endsAt: r.endsAt || null, weekdays: r.weekdays || [], hourFrom: r.hourFrom ?? null, hourTo: r.hourTo ?? null,
   perCustomerPerDay: r.perCustomerPerDay, perCustomerTotal: r.perCustomerTotal, perDeviceTotal: r.perDeviceTotal || 0, dailyLimit: r.dailyLimit, totalLimit: r.totalLimit, budget: r.budget,
 });
 /** Tur almashtirilganda saqlanadigan umumiy maydonlar (nom, shart, kimlarga, qachon, cheklovlar) */
 const pickCommon = (s) => ({
   name: s.name, minAmount: s.minAmount, maxAmount: s.maxAmount, basis: s.basis, active: s.active, scope: s.scope, restaurantIds: s.restaurantIds,
-  kinds: s.kinds, paymentMethods: s.paymentMethods, channels: s.channels, startsAt: s.startsAt, endsAt: s.endsAt, weekdays: s.weekdays,
+  kinds: s.kinds, paymentMethods: s.paymentMethods, channels: s.channels, districtIds: s.districtIds || [], startsAt: s.startsAt, endsAt: s.endsAt, weekdays: s.weekdays,
   hourFrom: s.hourFrom, hourTo: s.hourTo, perCustomerPerDay: s.perCustomerPerDay, perDeviceTotal: s.perDeviceTotal, dailyLimit: s.dailyLimit, totalLimit: s.totalLimit, budget: s.budget,
 });
 /** datetime-local qiymati (mahalliy vaqt, 'YYYY-MM-DDTHH:mm') */
@@ -196,6 +207,7 @@ function RuleCard({ r, busy, canOn, onToggle, onEdit, onCopy, onDelete }) {
             <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{label}</span>
             {left && <span className="inline-flex rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink"><i className="ti ti-clock mr-1" />{left}</span>}
             {fd && r.perCustomerTotal > 0 && <span className="inline-flex rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">Mijozga {r.perCustomerTotal} marta</span>}
+            {(r.districtIds || []).length > 0 && <span className="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700" data-testid="gift-card-districts"><i className="ti ti-map-pin mr-1" />{r.districtIds.map(districtLabel).join(', ')}</span>}
           </div>
         </div>
       </div>
@@ -472,6 +484,14 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
             <fieldset className="min-w-0"><Label hint="Hech biri tanlanmasa — hamma to‘lov turi">To‘lov turi</Label>
               <div className="flex flex-wrap gap-1.5">{PAYS.map(([k, l]) => <Chip key={k} on={f.paymentMethods.includes(k)} onClick={() => toggleIn('paymentMethods', k)}>{l}</Chip>)}</div>
             </fieldset>
+            <DistrictScopePicker
+              testId="gift-districts"
+              label="Qaysi hududlarda"
+              value={f.districtIds || []}
+              onChange={(districtIds) => setF((s) => ({ ...s, districtIds }))}
+              hintAll="Hamma hududdagi restoranlarda amal qiladi."
+              hintSome="Faqat tanlangan hududdagi restoranlardan berilgan buyurtmaga. Boshqa hududdagi mijozga savatda ham ko‘rinmaydi va LokmaGo hisobidan to‘lanmaydi."
+            />
             <fieldset className="min-w-0" data-testid="gift-channels">
               <Label hint="Hech biri tanlanmasa — hamma joyda. “Ilova” — mijozlarni ilovani yuklab olishga undash uchun">Qayerdan buyurtma berilganda</Label>
               <div className="flex flex-wrap gap-1.5">{CHANNELS.map(([k, l]) => <Chip key={k} on={(f.channels || []).includes(k)} onClick={() => toggleIn('channels', k)}>{l}</Chip>)}</div>
