@@ -24,14 +24,14 @@ const periodRange = (k) => {
   return {};
 };
 
+// Oddiy so'zlar: nima bo'ldi va pulni kim oladi
 const STATE = {
-  compensated: ['Restoranga o‘tkazildi', 'bg-green-50 text-green-700'],
-  awaiting_settlement: ['Hisob-kitob kutilmoqda', 'bg-red-50 text-red-700'],
-  subsidy: ['LokmaGo kuryeriga to‘landi', 'bg-blue-50 text-blue-700'],
-  in_progress: ['Yo‘lda — yetkazilsa to‘lanadi', 'bg-amber-50 text-amber-800'],
-  cancelled: ['Bekor qilingan — to‘lov yo‘q', 'bg-gray-100 text-gray-600'],
+  compensated: ['To‘langan', 'bg-green-50 text-green-700'],
+  awaiting_settlement: ['To‘lov kutilmoqda', 'bg-red-50 text-red-700'],
+  subsidy: ['Kuryerga to‘langan', 'bg-blue-50 text-blue-700'],
+  in_progress: ['Yo‘lda', 'bg-amber-50 text-amber-800'],
 };
-const STATE_FILTERS = [['', 'Hammasi'], ['compensated', 'O‘tkazilgan'], ['subsidy', 'Kuryerga'], ['in_progress', 'Yo‘lda'], ['awaiting_settlement', 'Kutilmoqda'], ['cancelled', 'Bekor']];
+const STATE_FILTERS = [['', 'Hammasi'], ['compensated', 'To‘langan'], ['subsidy', 'Kuryerga'], ['in_progress', 'Yo‘lda'], ['awaiting_settlement', 'Kutilmoqda']];
 const REASON = {
   below_min: ['Summa yetmagan', 'bg-amber-50 text-amber-800'],
   limit_used: ['Mijoz limiti tugagan', 'bg-purple-50 text-purple-700'],
@@ -88,7 +88,7 @@ export function FreeDeliveryReportPage() {
   const restName = useMemo(() => (data?.byRestaurant || []).find((r) => r.restaurantId === restaurantId)?.restaurant, [data, restaurantId]);
 
   return (
-    <div className="min-w-0 flex-1 p-3 pb-24 sm:p-6">
+    <div className="w-full min-w-0 max-w-full flex-1 overflow-x-hidden p-3 pb-24 sm:p-6">
       <div className="mb-3 flex items-center gap-2">
         <button type="button" onClick={() => navigate('/gift-bonuses')} aria-label="Orqaga" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line text-ink active:opacity-70"><i className="ti ti-arrow-left text-lg" /></button>
         <div className="min-w-0">
@@ -113,31 +113,31 @@ export function FreeDeliveryReportPage() {
           </div>
 
           {/* Jamlama */}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Card k="Tekin yetkazishlar" v={`${t.orders} ta`} sub={`${t.customers} ta turli mijoz${t.cancelled ? ` · ${t.cancelled} ta bekor` : ''}`} />
-            <Card k="Jami kechirilgan yetkazish" v={`${som(t.waived)} so‘m`} sub="LokmaGo xarajati" />
-            <Card k="Restoranlarga o‘tkazildi" v={`${som(t.compensated)} so‘m`} tone="green" sub="Balansga yozilgan" />
-            <Card k="LokmaGo kuryeriga" v={`${som(t.subsidy)} so‘m`} tone="blue" sub="Kuryer ulushi (restoranga emas)" />
-            <Card k="Yo‘lda — yetkazilsa to‘lanadi" v={`${som(t.inProgress)} so‘m`} tone="amber" />
-            <Card k="Hisob-kitob kutilmoqda" v={`${som(t.awaitingSettlement)} so‘m`} tone={t.awaitingSettlement > 0 ? 'red' : undefined} sub={t.awaitingSettlement > 0 ? 'Yetkazilgan, qoplash yozuvi hali yo‘q' : 'Hammasi yozilgan'} />
+          <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+            <Card k="Tekin yetkazishlar" v={`${t.orders} ta`} sub={`${t.customers} ta turli mijoz`} />
+            <Card k="Mijozlar to‘lamagan yetkazish" v={`${som(t.waived)} so‘m`} sub="Jami — LokmaGo to‘laydi" />
+            <Card k="Restoranlarga to‘landi" v={`${som(t.compensated)} so‘m`} tone="green" sub="Restoran hisobiga qo‘shilgan" />
+            <Card k="LokmaGo kuryeriga to‘landi" v={`${som(t.subsidy)} so‘m`} tone="blue" sub="Kuryerimiz yetkazgan buyurtmalar" />
+            <Card k="Hali yetkazilmagan" v={`${som(t.inProgress)} so‘m`} tone="amber" sub="Yetkazilgach to‘lanadi" />
+            <Card k="To‘lanishi kutilmoqda" v={`${som(t.awaitingSettlement)} so‘m`} tone={t.awaitingSettlement > 0 ? 'red' : undefined} sub={t.awaitingSettlement > 0 ? 'Yetkazilgan, lekin pul hali yozilmagan' : 'Hammasi to‘langan'} />
           </div>
 
           {/* Restoranlar */}
-          <Section title="Qaysi restoranga qancha" hint="Restoran o‘z kuryeri bilan tekin yetkazgan buyurtmalar uchun yetkazish puli yetkazilgach restoran balansiga o‘tkaziladi. Bosing — shu restoran buyurtmalari ochiladi.">
+          <Section title="Qaysi restoranga qancha" hint="Restoran tekin yetkazadi — yetkazish pulini unga LokmaGo to‘laydi. Restoranni bossangiz, uning buyurtmalari ochiladi.">
             {data.byRestaurant.length === 0 ? <div className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">Bu davrda tekin yetkazish bo‘lmagan</div> : (
-              <ul className="grid gap-2">
+              <ul className="grid grid-cols-1 gap-2">
                 {data.byRestaurant.map((r) => (
-                  <li key={r.restaurantId}>
+                  <li key={r.restaurantId} className="min-w-0">
                     <button type="button" onClick={() => { setTab('free'); setRestaurantId(restaurantId === r.restaurantId ? '' : r.restaurantId); setPage(1); }}
                       className={`w-full rounded-2xl border bg-surface px-3.5 py-3 text-left active:opacity-80 ${restaurantId === r.restaurantId ? 'border-brand-400' : 'border-line'}`}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 truncate font-semibold text-ink">{r.restaurant}</div>
                         <div className="flex-none text-right text-sm font-bold tabular-nums text-ink">{som(r.waived)} so‘m</div>
                       </div>
-                      <div className="mt-0.5 text-[12px] text-muted">{r.orders} ta tekin yetkazish{r.cancelled ? ` · ${r.cancelled} ta bekor` : ''}</div>
+                      <div className="mt-0.5 text-[12px] text-muted">{r.orders} ta tekin yetkazish</div>
                       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px]">
-                        <span className="text-green-700">O‘tkazildi: <b className="tabular-nums">{som(r.compensated)}</b></span>
-                        {r.subsidy > 0 && <span className="text-blue-700">LokmaGo kuryeri: <b className="tabular-nums">{som(r.subsidy)}</b></span>}
+                        <span className="text-green-700">To‘landi: <b className="tabular-nums">{som(r.compensated)}</b></span>
+                        {r.subsidy > 0 && <span className="text-blue-700">Kuryerga: <b className="tabular-nums">{som(r.subsidy)}</b></span>}
                         {r.inProgress > 0 && <span className="text-amber-700">Yo‘lda: <b className="tabular-nums">{som(r.inProgress)}</b></span>}
                         {r.awaitingSettlement > 0 && <span className="text-red-600">Kutilmoqda: <b className="tabular-nums">{som(r.awaitingSettlement)}</b></span>}
                       </div>
@@ -150,7 +150,7 @@ export function FreeDeliveryReportPage() {
 
           {/* Mijozlar */}
           <Section title="Mijozlar" hint={cu.limit ? `Bitta mijoz ko‘pi bilan ${cu.limit} marta tekin oladi.` : 'Mijozga limit qo‘yilmagan.'}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 [&>*]:min-w-0">
               <Card k="Jami mijoz" v={`${cu.customers}`} />
               <Card k="1 marta" v={`${cu.once}`} />
               <Card k={cu.limit ? `${cu.limit}/${cu.limit} (tugagan)` : 'Ko‘p marta'} v={`${cu.limit ? cu.atLimit : cu.between}`} tone={cu.atLimit ? 'amber' : undefined} />
@@ -159,7 +159,7 @@ export function FreeDeliveryReportPage() {
 
           {/* Pullik qolganlar */}
           <Section title="Pullik qolgan yetkazishlar" hint="Shu restoranlardagi yetkazish buyurtmalari, tekin bo‘lmaganlari va sababi. Summa — mijoz to‘lagan yetkazish puli.">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
               <Card k={`${som(rule.minAmount)} dan past`} v={`${paid.below_min.orders} ta`} sub={`${som(paid.below_min.fees)} so‘m`} tone="amber" />
               <Card k="Mijoz limiti tugagan" v={`${paid.limit_used.orders} ta`} sub={`${paid.limit_used.customers || 0} mijoz · ${som(paid.limit_used.fees)} so‘m`} />
               {paid.other.orders > 0 && <Card wide k="Boshqa shartlar (to‘lov turi, kanal, vaqt oynasi…)" v={`${paid.other.orders} ta`} sub={`${som(paid.other.fees)} so‘m`} />}
@@ -169,7 +169,7 @@ export function FreeDeliveryReportPage() {
           {/* Buyurtmalar ro'yxati */}
           <Section title="Buyurtmalar">
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1">
-              {[['free', `Tekin bo‘lganlar (${t.orders + t.cancelled})`], ['paid', `Pullik qolganlar (${paid.total.orders})`]].map(([k, l]) => (
+              {[['free', `Tekin bo‘lganlar (${t.orders})`], ['paid', `Pullik qolganlar (${paid.total.orders})`]].map(([k, l]) => (
                 <button key={k} type="button" onClick={() => { setTab(k); setPage(1); }} className={`min-h-[40px] rounded-lg px-2 text-[13px] font-semibold ${tab === k ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}>{l}</button>
               ))}
             </div>
@@ -187,32 +187,31 @@ export function FreeDeliveryReportPage() {
             {data.list.rows.length === 0 ? (
               <div className="mt-3 rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">Hozircha buyurtma yo‘q</div>
             ) : (
-              <ul className="mt-3 grid gap-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2">
                 {data.list.rows.map((o) => tab === 'free' ? (
-                  <li key={o.id} className="rounded-2xl border border-line bg-surface px-3.5 py-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-ink">{o.number} · {o.restaurant}</div>
-                        <div className="truncate text-[12px] text-muted">{o.customer.name || 'Mijoz'}{o.customer.phone ? ` · ${o.customer.phone}` : ''}</div>
+                  <li key={o.id} className="min-w-0 rounded-2xl border border-line bg-surface px-3.5 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-ink">{o.restaurant} <span className="font-normal text-muted">{o.number}</span></div>
+                        <div className="flex min-w-0 gap-1.5 text-[12px] text-muted"><span className="min-w-0 truncate">{o.customer.name || 'Mijoz'}</span>{o.customer.phone ? <span className="flex-none tabular-nums">· {o.customer.phone}</span> : null}</div>
                       </div>
                       <div className="flex-none text-right">
-                        <div className="text-sm font-bold tabular-nums text-green-700">−{som(o.waived)}</div>
-                        <div className="text-[11px] text-muted">yetkazish</div>
+                        <div className="text-sm font-bold tabular-nums text-green-700">{som(o.waived)}</div>
+                        <div className="text-[11px] text-muted">tekin yetkazish</div>
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${(STATE[o.state] || STATE.in_progress)[1]}`}>{(STATE[o.state] || STATE.in_progress)[0]}</span>
-                      {o.useLimit > 0 && o.state !== 'cancelled' && <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">{o.useNo}/{o.useLimit} marta</span>}
-                      <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">{o.courierParty === 'lokma' ? 'LokmaGo kuryeri' : 'Restoran kuryeri'}</span>
-                      <span className="ml-auto text-[11px] tabular-nums text-muted">Taom {som(o.amount)} · {when(o.createdAt)}</span>
+                      {o.useLimit > 0 && <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">{o.useNo}-marta{o.useNo >= o.useLimit ? ' (oxirgisi)' : ''}</span>}
                     </div>
+                    <div className="mt-1.5 text-[11px] leading-snug text-muted">Taom {som(o.amount)} · {when(o.createdAt)} · {o.courierParty === 'lokma' ? 'LokmaGo kuryeri' : 'Restoran kuryeri'}</div>
                   </li>
                 ) : (
-                  <li key={o.id} className="rounded-2xl border border-line bg-surface px-3.5 py-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-ink">{o.number} · {o.restaurant}</div>
-                        <div className="truncate text-[12px] text-muted">{o.customer.name || 'Mijoz'}{o.customer.phone ? ` · ${o.customer.phone}` : ''}</div>
+                  <li key={o.id} className="min-w-0 rounded-2xl border border-line bg-surface px-3.5 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-ink">{o.restaurant} <span className="font-normal text-muted">{o.number}</span></div>
+                        <div className="flex min-w-0 gap-1.5 text-[12px] text-muted"><span className="min-w-0 truncate">{o.customer.name || 'Mijoz'}</span>{o.customer.phone ? <span className="flex-none tabular-nums">· {o.customer.phone}</span> : null}</div>
                       </div>
                       <div className="flex-none text-right">
                         <div className="text-sm font-bold tabular-nums text-ink">{som(o.fee)}</div>
@@ -221,9 +220,9 @@ export function FreeDeliveryReportPage() {
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${(REASON[o.reason] || REASON.other)[1]}`}>{(REASON[o.reason] || REASON.other)[0]}</span>
-                      {o.reason === 'below_min' && o.missing > 0 && <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink">yana {som(o.missing)} so‘m yetmadi</span>}
-                      <span className="ml-auto text-[11px] tabular-nums text-muted">Taom {som(o.amount)} · {when(o.createdAt)}</span>
+                      {o.reason === 'below_min' && o.missing > 0 && <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink">yana {som(o.missing)} so‘m kerak edi</span>}
                     </div>
+                    <div className="mt-1.5 text-[11px] leading-snug text-muted">Taom {som(o.amount)} · {when(o.createdAt)}</div>
                   </li>
                 ))}
               </ul>
