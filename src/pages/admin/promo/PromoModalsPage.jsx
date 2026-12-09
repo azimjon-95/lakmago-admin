@@ -4,6 +4,8 @@ import { ImageUpload } from '@/components/ImageUpload';
 import { confirm, confirmDelete } from '@/components/ui/confirm';
 import { PromoCard, ensurePromoFont } from './PromoCard';
 import { PromoBanner } from './PromoBanner';
+import { DistrictScopePicker } from '@/components/DistrictScopePicker';
+import { districtLabel } from '@/components/delivery/districts';
 
 /*
  * ═══ REKLAMA OYNALARI — ADMIN BOSHQARUVI ═══
@@ -47,7 +49,7 @@ const MAX_ACTIVE = 10;
 const LIMIT = { title: 90, footer: 70 };
 const visibleLen = (s) => String(s || '').replace(/\*/g, '').length;
 
-const EMPTY = { template: 'brush', title: '', footer: '', body: '', items: [], imageUrl: '', link: '', active: false, frequency: 'daily', startsAt: '', endsAt: '', audience: 'all', cta: 'link', buttons: [], format: 'center', showClose: true, backdropClose: false, priority: 0, customer: 'all', delaySec: 2, limits: { ...LIMITS_DEFAULT }, anim: { ...ANIM_DEFAULT } };
+const EMPTY = { template: 'brush', title: '', footer: '', body: '', items: [], imageUrl: '', link: '', active: false, frequency: 'daily', startsAt: '', endsAt: '', audience: 'all', districtIds: [], cta: 'link', buttons: [], format: 'center', showClose: true, backdropClose: false, priority: 0, customer: 'all', delaySec: 2, limits: { ...LIMITS_DEFAULT }, anim: { ...ANIM_DEFAULT } };
 
 const BTN = { label: 24, max: 2 };
 const LINK_RE = /^(\/(?!\/)\S*|https:\/\/\S+)$/;
@@ -145,6 +147,7 @@ export function PromoModalsPage() {
                     <span className="rounded-full bg-canvas px-2 py-0.5 text-muted">{p.frequency === 'once' ? 'Faqat bir marta' : p.frequency === 'custom' ? 'Maxsus chastota' : 'Kuniga bir marta'}</span>
                     {CUSTOMER_SHORT[p.customer] && <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">{CUSTOMER_SHORT[p.customer]}</span>}
                     {AUDIENCE_SHORT[p.audience || 'all'] && <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-700">{AUDIENCE_SHORT[p.audience]}</span>}
+                    {(p.districtIds || []).length > 0 && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-medium text-sky-700" data-testid="promo-card-districts"><i className="ti ti-map-pin mr-1" />{p.districtIds.map(districtLabel).join(', ')}</span>}
                     {(p.buttons || []).length > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">{p.buttons.length} ta tugma</span>}
                     {p.cta === 'install_app' && <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700">Ilovani yuklash</span>}
                     {(p.buttons || []).length > 0 && <span className="text-muted">({p.buttons.map((b) => `${b.label}: ${b.clicks || 0}`).join(' · ')})</span>}
@@ -170,7 +173,7 @@ export function PromoModalsPage() {
   );
 }
 
-const pick = (p) => ({ format: p.format || 'center', showClose: p.showClose !== false, backdropClose: p.backdropClose === true, priority: Number(p.priority) || 0, customer: p.customer || 'all', delaySec: p.delaySec ?? 2, limits: { ...LIMITS_DEFAULT, ...(p.limits || {}) }, anim: { ...ANIM_DEFAULT, ...(p.anim || {}) }, template: p.template, title: p.title, footer: p.footer, body: p.body || '', items: p.items || [], imageUrl: p.imageUrl, link: p.link, frequency: p.frequency, startsAt: p.startsAt || null, endsAt: p.endsAt || null, audience: p.audience || 'all', cta: p.cta || 'link', buttons: (p.buttons || []).map((b) => ({ label: b.label, link: b.link })) });
+const pick = (p) => ({ format: p.format || 'center', showClose: p.showClose !== false, backdropClose: p.backdropClose === true, priority: Number(p.priority) || 0, customer: p.customer || 'all', delaySec: p.delaySec ?? 2, limits: { ...LIMITS_DEFAULT, ...(p.limits || {}) }, anim: { ...ANIM_DEFAULT, ...(p.anim || {}) }, template: p.template, title: p.title, footer: p.footer, body: p.body || '', items: p.items || [], imageUrl: p.imageUrl, link: p.link, frequency: p.frequency, startsAt: p.startsAt || null, endsAt: p.endsAt || null, audience: p.audience || 'all', districtIds: p.districtIds || [], cta: p.cta || 'link', buttons: (p.buttons || []).map((b) => ({ label: b.label, link: b.link })) });
 
 /* Statistika: ko'rishlar, noyob, bosilgan, CTR, yopilgan, konversiya (noyob bosgan / noyob ko'rgan) */
 function Stats({ p }) {
@@ -545,6 +548,16 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                   </select>
                   <p className="mt-1.5 text-[11px] leading-snug text-muted">Masalan “Ilovada buyurtma bering — Cola tekin” oynasini faqat sayt va Telegram’dagilarga ko‘rsating.</p>
                 </fieldset>
+
+                <DistrictScopePicker
+                  testId="promo-districts"
+                  label="Qaysi hududdagi mijozlarga?"
+                  value={f.districtIds || []}
+                  onChange={(districtIds) => setF((s) => ({ ...s, districtIds }))}
+                  hintAll="Hamma hududdagi mijozlarga ko‘rinadi."
+                  hintSome="Mijoz ilovasi hududini aniqlaydi (yoki mijoz o‘zi tanlaydi) — oyna faqat tanlangan hududdagilarga chiqadi."
+                  note={<p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">Hududi hali aniqlanmagan mijozga bu oyna ko‘rsatilmaydi. Bonus reklamasi bo‘lsa, “Sovg‘a-bonus” sahifasidagi aksiyaga ham xuddi shu hududlarni tanlang.</p>}
+                />
 
                 <fieldset className="min-w-0" data-testid="promo-customer">
                   <legend className="mb-2 text-sm font-semibold text-ink">Qaysi mijozlarga?</legend>
