@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminApi } from '@/api';
 import { ImageUpload } from '@/components/ImageUpload';
 import { confirm } from '@/components/ui/confirm';
@@ -94,6 +95,7 @@ export function GiftBonusPage() {
   const [err, setErr] = useState(null);
   const [edit, setEdit] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     setErr(null);
@@ -139,7 +141,7 @@ export function GiftBonusPage() {
         </div>
       ) : (
         <ul className="grid gap-3">
-          {items.map((r) => <RuleCard key={r.id} r={r} busy={busyId === r.id} canOn={r.active || activeCount < MAX_ACTIVE} onToggle={() => toggle(r)} onEdit={() => setEdit(toForm(r))} onCopy={() => duplicate(r)} onDelete={() => remove(r)} />)}
+          {items.map((r) => <RuleCard key={r.id} r={r} busy={busyId === r.id} canOn={r.active || activeCount < MAX_ACTIVE} onToggle={() => toggle(r)} onEdit={() => setEdit(toForm(r))} onCopy={() => duplicate(r)} onDelete={() => remove(r)} onReport={() => navigate(`/gift-bonuses/${r.id}/report`)} />)}
         </ul>
       )}
       {edit && <Editor initial={edit} activeCount={activeCount} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
@@ -171,7 +173,7 @@ export const durationOf = (s) => {
 };
 const toForm = (r) => ({ ...EMPTY, ...(isFD(r) ? EMPTY_FD : {}), ...r, startsAt: toLocal(r.startsAt), endsAt: toLocal(r.endsAt), hourFrom: r.hourFrom ?? '', hourTo: r.hourTo ?? '' });
 
-function RuleCard({ r, busy, canOn, onToggle, onEdit, onCopy, onDelete }) {
+function RuleCard({ r, busy, canOn, onToggle, onEdit, onCopy, onDelete, onReport }) {
   const [label, cls] = statusOf(r);
   const fd = isFD(r);
   const left = r.active ? timeLeft(r) : null;
@@ -216,6 +218,18 @@ function RuleCard({ r, busy, canOn, onToggle, onEdit, onCopy, onDelete }) {
           <Stat k="Restoranlarga to‘langan" v={`${som(s.compensated)} so‘m`} tone="green" />
           <Stat k="Yo‘lda (yetkazilsa qoplanadi)" v={`${som(s.pending)} so‘m`} tone="amber" />
         </dl>
+      )}
+
+      {fd && onReport && (
+        <button type="button" onClick={onReport}
+          className="mt-3 flex min-h-[48px] w-full items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-left active:opacity-80">
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-green-600 text-white"><i className="ti ti-chart-bar text-lg" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink">Batafsil statistika</span>
+            <span className="block truncate text-[12px] text-muted">Restoranlar, buyurtmalar va mijozlar bo‘yicha</span>
+          </span>
+          <i className="ti ti-chevron-right text-lg text-green-700" />
+        </button>
       )}
 
       {r.budget > 0 && (

@@ -429,6 +429,11 @@ export const adminApi = {
   createGiftBonus: (d) => apiFetch('/admin/gift-bonuses', { method: 'POST', body: JSON.stringify(d) }),
   updateGiftBonus: (id, d) => apiFetch(`/admin/gift-bonuses/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
   deleteGiftBonus: (id) => apiFetch(`/admin/gift-bonuses/${id}`, { method: 'DELETE' }),
+  // Tekin yetkazish aksiyasi — batafsil hisobot (faqat o'qiydi): params { from, to, tab, page, restaurantId, reason, state }
+  getFreeDeliveryReport: (id, params = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString();
+    return apiFetch(`/admin/gift-bonuses/${id}/report${q ? `?${q}` : ''}`);
+  },
 
   // Mijoz ilovasi: versiyalar (majburiy yangilash), do'kon havolalari; buyurtmalar kanal kesimida
   getAppConfig: () => apiFetch('/admin/app-config'),
