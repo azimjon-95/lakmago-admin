@@ -242,6 +242,12 @@ export const panelApi = {
 };
 
 // ===== Admin paneli API (role: admin) =====
+// So'rov parametrlari: bo'sh qiymatlar tashlanadi
+const toQuery = (params) => {
+  const q = new URLSearchParams(Object.entries(params || {}).filter(([, v]) => v !== '' && v !== null && v !== undefined)).toString();
+  return q ? `?${q}` : '';
+};
+
 export const adminApi = {
   // Markaziy market kategoriyalari (admin boshqaradi)
   getMarketCategoryList: () => apiFetch('/admin/market-categories'),
@@ -429,6 +435,20 @@ export const adminApi = {
   createGiftBonus: (d) => apiFetch('/admin/gift-bonuses', { method: 'POST', body: JSON.stringify(d) }),
   updateGiftBonus: (id, d) => apiFetch(`/admin/gift-bonuses/${id}`, { method: 'PATCH', body: JSON.stringify(d) }),
   deleteGiftBonus: (id) => apiFetch(`/admin/gift-bonuses/${id}`, { method: 'DELETE' }),
+  // ═══ Sovg'alar va Bonuslar: promokodlar, keshbek, bonus balansi (server: controllers/bonusRewards.js) ═══
+  bonusOverview: (params = {}) => apiFetch(`/admin/bonus/overview${toQuery(params)}`),
+  bonusSettings: () => apiFetch('/admin/bonus/settings'),
+  updateBonusSettings: (d) => apiFetch('/admin/bonus/settings', { method: 'PATCH', body: JSON.stringify(d) }),
+  promoBatches: (params = {}) => apiFetch(`/admin/promo-batches${toQuery(params)}`),
+  promoBatch: (id) => apiFetch(`/admin/promo-batches/${id}`),
+  createPromoBatch: (d) => apiFetch('/admin/promo-batches', { method: 'POST', body: JSON.stringify(d) }),
+  setPromoBatchStatus: (id, status) => apiFetch(`/admin/promo-batches/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  promoCodes: (params = {}) => apiFetch(`/admin/promo-codes${toQuery(params)}`),
+  cancelPromoCode: (id) => apiFetch(`/admin/promo-codes/${id}/cancel`, { method: 'PATCH' }),
+  exportPromoCodes: (params = {}) => downloadFile(`/admin/promo-codes/export${toQuery(params)}`),
+  bonusWallets: (params = {}) => apiFetch(`/admin/bonus/wallets${toQuery(params)}`),
+  bonusTransactions: (params = {}) => apiFetch(`/admin/bonus/transactions${toQuery(params)}`),
+  adjustBonus: (d) => apiFetch('/admin/bonus/adjust', { method: 'POST', body: JSON.stringify(d) }),
   // Tekin yetkazish aksiyasi — batafsil hisobot (faqat o'qiydi): params { from, to, tab, page, restaurantId, reason, state }
   getFreeDeliveryReport: (id, params = {}) => {
     const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString();

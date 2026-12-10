@@ -34,6 +34,8 @@ const adminNav = [
   { group: "Marketing & kontent", to: "/promo-modals", icon: "ti-sparkles", label: "Reklama oynalari", page: "banners" },
   // LokmaGo sovg'a-bonusi: buyurtma summasi shartdan oshsa taomga qo'shib bepul sovg'a (puli restoranga qoplanadi)
   { group: "Marketing & kontent", to: "/gift-bonuses", icon: "ti-gift", label: "Sovg‘a-bonuslar", page: "banners" },
+  // Promokodlar, keshbek, mijoz bonus balansi (LokmaGo hisobidan) — standart o'chiq, shu yerdan yoqiladi
+  { group: "Marketing & kontent", to: "/bonuses", icon: "ti-ticket", label: "Sovg‘alar va Bonuslar", page: "banners" },
   // Mijoz ilovasi: majburiy yangilash, do'kon havolalari, buyurtmalar qayerdan (iOS/Android/Telegram/sayt)
   { group: "Marketing & kontent", to: "/app-settings", icon: "ti-device-mobile", label: "Mijoz ilovasi", page: "app-settings", adminOnly: true },
   { group: "Marketing & kontent", to: "/app-versions", icon: "ti-rocket", label: "Ilova versiyalari", page: "app-versions", adminOnly: true },
