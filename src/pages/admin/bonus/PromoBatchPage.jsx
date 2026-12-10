@@ -31,7 +31,7 @@ export function PromoBatchPage() {
   return (
     <div className="w-full min-w-0 max-w-3xl flex-1 overflow-x-hidden p-3 pb-24 sm:p-6">
       <div className="mb-3 flex items-center gap-2">
-        <button type="button" onClick={() => navigate('/bonuses?tab=batches')} aria-label="Orqaga" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line text-ink active:opacity-70"><i className="ti ti-arrow-left text-lg" /></button>
+        <button type="button" onClick={() => navigate('/gift-bonuses?tab=promo&sub=batches')} aria-label="Orqaga" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line text-ink active:opacity-70"><i className="ti ti-arrow-left text-lg" /></button>
         <div className="min-w-0">
           <h1 className="truncate text-lg font-semibold text-ink">{b?.name || 'Partiya'}</h1>
           <p className="truncate text-[12px] text-muted">{b ? `${discountLabel(b.discountType, b.discountValue)} chegirma${b.minOrderAmount ? ` · ${som(b.minOrderAmount)} so‘mdan` : ''}${b.maxDiscountAmount ? ` · ko‘pi ${som(b.maxDiscountAmount)}` : ''}` : 'Yuklanmoqda…'}</p>

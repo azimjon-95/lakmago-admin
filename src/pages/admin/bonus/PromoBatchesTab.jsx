@@ -34,7 +34,7 @@ export function PromoBatchesTab({ isAdmin }) {
         <ul className={`mt-3 grid grid-cols-1 gap-2 ${loading ? 'opacity-60' : ''}`}>
           {data.items.map((b) => (
             <li key={b.id} className="min-w-0">
-              <button type="button" onClick={() => navigate(`/bonuses/batches/${b.id}`)} className="w-full rounded-2xl border border-line bg-surface px-3.5 py-3 text-left active:opacity-80">
+              <button type="button" onClick={() => navigate(`/gift-bonuses/batches/${b.id}`)} className="w-full rounded-2xl border border-line bg-surface px-3.5 py-3 text-left active:opacity-80">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-ink">{b.name}</div>
@@ -59,7 +59,7 @@ export function PromoBatchesTab({ isAdmin }) {
         </ul>
       ))}
       {data && <Pager page={data.page} pages={data.pages} loading={loading} onPage={setPage} />}
-      {creating && <CreateBatchSheet onClose={() => setCreating(false)} onCreated={(b) => { setCreating(false); navigate(`/bonuses/batches/${b.id}`); }} />}
+      {creating && <CreateBatchSheet onClose={() => setCreating(false)} onCreated={(b) => { setCreating(false); navigate(`/gift-bonuses/batches/${b.id}`); }} />}
     </div>
   );
 }

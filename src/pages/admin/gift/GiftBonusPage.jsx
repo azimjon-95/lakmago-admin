@@ -101,7 +101,7 @@ function statusOf(r) {
   return ['Hozir vaqti emas', 'bg-amber-50 text-amber-700']; // hafta kuni / soat oynasidan tashqari
 }
 
-export function GiftBonusPage() {
+export function GiftBonusPage({ embedded = false } = {}) {
   const [items, setItems] = useState(null);
   const [err, setErr] = useState(null);
   const [edit, setEdit] = useState(null);
@@ -124,11 +124,11 @@ export function GiftBonusPage() {
   };
 
   return (
-    <div className="min-w-0 flex-1 p-3 sm:p-6">
+    <div className={embedded ? 'mt-3 min-w-0' : 'min-w-0 flex-1 p-3 sm:p-6'}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-ink">Sovg‘a-bonuslar</h1>
-          <p className="mt-0.5 max-w-xl text-sm text-muted">Buyurtma summasi shartdan oshsa: taomga <b>qo‘shib bepul sovg‘a</b> (masalan 1 l Coca-Cola) yoki <b>tekin yetkazib berish</b>. Ikkalasining puli ham <b>LokmaGo hisobidan</b> — restoran zarar ko‘rmaydi.</p>
+          {!embedded && <h1 className="text-xl font-semibold text-ink">Sovg‘a-bonuslar</h1>}
+          {!embedded && <p className="mt-0.5 max-w-xl text-sm text-muted">Buyurtma summasi shartdan oshsa: taomga <b>qo‘shib bepul sovg‘a</b> (masalan 1 l Coca-Cola) yoki <b>tekin yetkazib berish</b>. Ikkalasining puli ham <b>LokmaGo hisobidan</b> — restoran zarar ko‘rmaydi.</p>}
         </div>
         <div className="flex flex-none flex-wrap gap-2">
           <button onClick={() => setEdit({ ...EMPTY_FD })} className="rounded-xl border border-brand-400 bg-brand-400/10 px-4 py-2.5 text-sm font-semibold text-ink active:opacity-80"><i className="ti ti-truck-delivery" /> Tekin yetkazish</button>
