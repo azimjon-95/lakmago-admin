@@ -519,6 +519,16 @@ export const adminApi = {
    * Telegram'ga yuklash vaqt olishi mumkin — so'rov chegarasi 5 daqiqa (POST takrorlanmaydi).
    */
   uploadAdVideo: (file, opts) => uploadVideoChunked(file, opts),
+
+  // Asosiy bot — /start bosgan mijozlarga reklama (server: controllers/botCampaign.js). Fonda yuboriladi.
+  botCampaignAudience: () => apiFetch('/admin/bot-campaigns/audience'),
+  botCampaigns: () => apiFetch('/admin/bot-campaigns'),
+  botCampaign: (id) => apiFetch(`/admin/bot-campaigns/${id}`),
+  testBotCampaign: (data) => apiFetch('/admin/bot-campaigns/test', { method: 'POST', body: JSON.stringify(data), timeoutMs: 5 * 60_000 }),
+  createBotCampaign: (data) => apiFetch('/admin/bot-campaigns', { method: 'POST', body: JSON.stringify(data), timeoutMs: 2 * 60_000 }),
+  cancelBotCampaign: (id) => apiFetch(`/admin/bot-campaigns/${id}/cancel`, { method: 'POST' }),
+  recallBotCampaign: (id) => apiFetch(`/admin/bot-campaigns/${id}/recall`, { method: 'POST' }),
+  deleteBotCampaign: (id) => apiFetch(`/admin/bot-campaigns/${id}`, { method: 'DELETE' }),
   broadcastVideoToGroup: (chatId, data) => apiFetch(`/admin/groups/${chatId}/broadcast`, { method: 'POST', body: JSON.stringify(data), timeoutMs: 5 * 60_000 }),
   broadcastVideoToAll: (data) => apiFetch('/admin/groups/broadcast-all', { method: 'POST', body: JSON.stringify(data), timeoutMs: 10 * 60_000 }),
 
