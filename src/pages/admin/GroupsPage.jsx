@@ -3,6 +3,8 @@ import { adminApi } from '@/api';
 import { getSocket, joinAdmin } from '@/lib/socket';
 import { confirm } from '@/components/ui/confirm';
 import { BroadcastComposer } from '@/components/BroadcastComposer';
+import { BotCampaignsPanel } from '@/components/botCampaign/BotCampaignsPanel';
+import { useSearchParams } from 'react-router-dom';
 
 /*
  * ═══ TELEGRAM GURUHLAR VA KANALLAR ═══
@@ -26,6 +28,10 @@ export function GroupsPage() {
   const [choosingTargets, setChoosingTargets] = useState(false);
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
+  // Bo'lim: guruh/kanallar yoki asosiy bot mijozlari (?tab=bot — havola bilan ochiladi, yangilanganda saqlanadi)
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'bot' ? 'bot' : 'groups';
+  const setTab = (t) => setParams(t === 'bot' ? { tab: 'bot' } : {}, { replace: true });
 
   const load = useCallback(async () => {
     try { setGroups(await adminApi.getGroups()); } catch { /* ignore */ } finally { setLoading(false); }
@@ -86,6 +92,15 @@ export function GroupsPage() {
 
   return (
     <div className="flex-1 p-4 sm:p-6 min-w-0">
+      <div role="tablist" aria-label="Reklama qayerga" className="inline-flex gap-1 p-1 rounded-xl bg-canvas border border-line mb-4">
+        {[['groups', 'ti-users', 'Guruhlar va kanallar'], ['bot', 'ti-robot', 'Bot mijozlari']].map(([id, icon, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`tab-${id}`}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${tab === id ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
+            <i className={`ti ${icon}`} /> {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'bot' ? <BotCampaignsPanel /> : (<>
       <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
         <div>
           <h1 className="text-xl font-semibold text-ink">Telegram guruhlar va kanallar</h1>
@@ -157,6 +172,7 @@ export function GroupsPage() {
           onNext={(chatIds) => { setChoosingTargets(false); setComposer({ all: true, chatIds }); }} />
       )}
       {composer && <BroadcastComposer target={composer} onClose={() => setComposer(null)} onSent={load} />}
+      </>)}
     </div>
   );
 }
