@@ -30,7 +30,11 @@ try {
   const base = { kind: 'photo', text: 'x', photos: ['https://res.cloudinary.com/a.jpg'], buttons: [] };
   check('qoralama: to‘g‘ri rasm — xato yo‘q', L.draftProblem(base) === '');
   check('qoralama: rasm yo‘q', /Rasm/.test(L.draftProblem({ ...base, photos: [] })));
-  check('qoralama: noto‘g‘ri tugma havolasi', /havolasi/.test(L.draftProblem({ ...base, buttons: [B({ url: 'lokma.uz' })] })));
+  check('qoralama: noto‘g‘ri tugma havolasi', /havolasi/.test(L.draftProblem({ ...base, buttons: [B({ url: 'lokma' })] })));
+  check('qoralama: t.me/... (https:// siz) — to‘g‘ri, so‘rovda https:// bilan',
+    L.draftProblem({ ...base, buttons: [B({ url: 't.me/lokmagobot?startapp' })] }) === ''
+    && L.draftPayload({ ...base, buttons: [B({ url: 't.me/lokmagobot?startapp' })] }).buttons[0].url === 'https://t.me/lokmagobot?startapp');
+  check('qoralama: @kanal → https://t.me/kanal', L.normalizeLink('@lokmago_uz') === 'https://t.me/lokmago_uz');
   check('qoralama: «Ilovani ochish» havolasiz ham to‘g‘ri', L.draftProblem({ ...base, buttons: [B({ kind: 'app', url: '' })] }) === '');
   check('qoralama: albom 1 rasm — xato', /kamida 2/.test(L.draftProblem({ ...base, kind: 'album' })));
   check('qoralama: albom + tugma + matnsiz — xato', /matn ham kerak/.test(L.draftProblem({ ...base, kind: 'album', text: '', photos: ['https://a.uz/1', 'https://a.uz/2'], buttons: [B()] })));
