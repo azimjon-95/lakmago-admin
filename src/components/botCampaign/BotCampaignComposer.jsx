@@ -7,7 +7,7 @@ import { confirm } from '@/components/ui/confirm';
 import { useLockScroll } from '@/hooks/useLockScroll';
 import { validateVideo, videoTypeOf, readVideoMeta, videoMetaFields } from '@/lib/adVideo';
 import {
-  draftProblem, draftPayload, normalizeTelegramHtml, visibleLength, textPlacement, etaMinutes,
+  draftProblem, draftPayload, normalizeTelegramHtml, normalizeLink, isSafeLink, visibleLength, textPlacement, etaMinutes,
   CAPTION_LIMIT, TEXT_LIMIT, MAX_BUTTONS, ALBUM_MAX, MAX_PER_ROW,
 } from '@/lib/botCampaign';
 import { TelegramPreview } from './TelegramPreview';
@@ -312,8 +312,9 @@ export function BotCampaignComposer({ audience, onClose, onCreated }) {
                       {b.kind === 'app' ? (
                         <p className="flex-1 min-w-0 text-[12px] text-muted leading-snug"><i className="ti ti-app-window" /> LokmaGo ilovasi bot ichida ochiladi</p>
                       ) : (
-                        <input value={b.url} onChange={(e) => patchButton(b.id, { url: e.target.value })} disabled={sending} placeholder="https://..." aria-label="Tugma havolasi" inputMode="url"
-                          className={`flex-1 min-w-0 px-3 py-2 rounded-lg border bg-canvas text-sm outline-none focus:border-brand-400 ${b.url && !/^(https?:\/\/[^\s]+\.[^\s]+|tg:\/\/\S+)$/i.test(b.url.trim()) ? 'border-red-300' : 'border-line'}`} />
+                        <input value={b.url} onChange={(e) => patchButton(b.id, { url: e.target.value })} onBlur={() => patchButton(b.id, { url: normalizeLink(b.url) })} disabled={sending}
+                          placeholder="t.me/... yoki https://..." aria-label="Tugma havolasi" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+                          className={`flex-1 min-w-0 px-3 py-2 rounded-lg border bg-canvas text-sm outline-none focus:border-brand-400 ${b.url && !isSafeLink(normalizeLink(b.url)) ? 'border-red-300' : 'border-line'}`} />
                       )}
                     </div>
                     {i > 0 && (

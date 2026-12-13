@@ -64,6 +64,19 @@ export function visibleLength(html) {
   return [...String(html || '').replace(/<[^>]*>/g, '').replace(/&(lt|gt|amp|quot|#\d+|#x[\da-f]+);/gi, '.')].length;
 }
 
+/**
+ * Admin yozgan havolani to'g'rilaydi (2026-12): `t.me/lokmagobot?startapp`, `lokma.uz/menu` → https:// qo'shiladi;
+ * `@lokmago` → https://t.me/lokmago. Boshqa holatda — o'zgarishsiz (keyin isSafeLink tekshiradi).
+ */
+export function normalizeLink(raw) {
+  const v = String(raw || '').trim();
+  if (!v) return '';
+  if (/^@[a-z0-9_]{4,32}$/i.test(v)) return `https://t.me/${v.slice(1)}`;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return v;                        // sxema bor (https:, tg:, javascript: ...)
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?([/?#]\S*)?$/i.test(v)) return `https://${v}`;
+  return v;
+}
+
 export function isSafeLink(raw) {
   const v = String(raw || '').trim();
   if (!v || v.length > 1000) return false;
@@ -110,7 +123,7 @@ export function draftProblem(d) {
   if (filled.length > MAX_BUTTONS) return `Tugmalar ko‘pi bilan ${MAX_BUTTONS} ta`;
   for (const b of filled) {
     if (!b.text.trim()) return 'Tugma nomini yozing';
-    if (b.kind !== 'app' && !isSafeLink(b.url)) return `«${b.text.trim()}» tugmasi havolasi noto‘g‘ri (https://...)`;
+    if (b.kind !== 'app' && !isSafeLink(normalizeLink(b.url))) return `«${b.text.trim()}» tugmasi havolasi noto‘g‘ri (masalan: t.me/lokmagobot yoki https://lokma.uz)`;
   }
   if (d.kind === 'text' && !len) return 'Matn yozing';
   if (d.kind === 'photo' && !d.photos?.[0]) return 'Rasm yuklang';
@@ -128,7 +141,7 @@ export function draftProblem(d) {
 export function draftPayload(d) {
   const buttons = (d.buttons || [])
     .filter((b) => b.text.trim() || b.url.trim())
-    .map((b, i) => ({ text: b.text.trim(), kind: b.kind === 'app' ? 'app' : 'url', url: b.kind === 'app' ? '' : b.url.trim(), sameRow: i > 0 && Boolean(b.sameRow) }));
+    .map((b, i) => ({ text: b.text.trim(), kind: b.kind === 'app' ? 'app' : 'url', url: b.kind === 'app' ? '' : normalizeLink(b.url), sameRow: i > 0 && Boolean(b.sameRow) }));
   return {
     title: String(d.title || '').trim(),
     kind: d.kind,
