@@ -477,6 +477,10 @@ export const adminApi = {
   updateAppIconTheme: (key, d) => apiFetch(`/admin/app-icons/themes/${key}`, { method: 'PATCH', body: JSON.stringify(d) }),
   saveAppVersion: (platform, d) => apiFetch(`/admin/app-versions/${platform}`, { method: 'PUT', body: JSON.stringify(d) }),
   verifyAppVersion: (platform, d) => apiFetch(`/admin/app-versions/${platform}/verify`, { method: 'POST', body: JSON.stringify(d || {}) }),
+  // Jonli kuzatuv (server services/storeWatch.js): do'kon holati, qurilmalar, qayta ko'rsatish / eslatma push'i
+  getAppVersionsLive: () => apiFetch('/admin/app-versions/live'),
+  checkAppStore: (platform) => apiFetch(`/admin/app-versions/${platform}/check-store`, { method: 'POST' }),
+  promptAppUpdate: (platform, d) => apiFetch(`/admin/app-versions/${platform}/prompt`, { method: 'POST', body: JSON.stringify(d || {}) }),
   getChannelStats: (from, to) => apiFetch(`/admin/stats/channels?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   // Taom takliflari push'i (mijoz ilovasi): sozlama + statistika, namuna, sinov
   getPromoPush: () => apiFetch('/admin/promo-push'),
