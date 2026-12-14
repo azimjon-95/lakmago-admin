@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi } from '@/api';
+import { AppUpdateLive } from './AppUpdateLive';
 
 /*
  * ═══════════════════════════════════════════════════════════
@@ -58,7 +59,7 @@ export function AppVersionsPage() {
     <div className="flex-1 p-4 sm:p-6 min-w-0 max-w-4xl">
       <div className="mb-4">
         <h1 className="text-lg sm:text-xl font-semibold text-ink">Ilova versiyalari</h1>
-        <p className="text-xs sm:text-sm text-muted mt-0.5">Qaysi versiya oxirgi, qaysi biri eng eskisi, yangilash ixtiyoriymi yoki majburiymi — shu yerdan boshqariladi. Ilova ochilganda o‘zi tekshiradi.</p>
+        <p className="text-xs sm:text-sm text-muted mt-0.5">Qaysi versiya oxirgi, qaysi biri eng eskisi, yangilash ixtiyoriymi yoki majburiymi — shu yerdan boshqariladi. Do‘kon (App Store / Google Play) har 10 daqiqada avtomatik kuzatiladi — yangi versiya chiqsa mijozlarga oyna o‘zi chiqadi.</p>
       </div>
       <div className="mb-4 flex gap-1.5" role="tablist">
         {PLATFORMS.map(([k, l, ic]) => (
@@ -70,7 +71,13 @@ export function AppVersionsPage() {
       </div>
       {err ? <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">Yuklab bo‘lmadi: {err}</div>
         : !data ? <div className="py-8 text-center text-sm text-muted">Yuklanmoqda...</div>
-          : <PlatformForm key={tab + (data[tab]?.updatedAt || '')} platform={tab} policy={data[tab]} stats={data.stats?.[tab] || {}} onSaved={load} />}
+          : (
+            <div className="space-y-4">
+              {/* Jonli kuzatuv: do'kon avtomatik, qurilmalar, qayta ko'rsatish (2026-12) */}
+              <AppUpdateLive key={`live-${tab}`} platform={tab} policy={data[tab]} onSaved={load} />
+              <PlatformForm key={tab + (data[tab]?.updatedAt || '')} platform={tab} policy={data[tab]} stats={data.stats?.[tab] || {}} onSaved={load} />
+            </div>
+          )}
     </div>
   );
 }

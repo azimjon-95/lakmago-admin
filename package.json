@@ -14,7 +14,8 @@
     "test:advideo": "node --test tests/adVideo.test.mjs",
     "test:market-categories": "node --test tests/marketCategories.admin.mjs",
     "test:district-scope": "node --test tests/districtScope.test.mjs",
-    "test:bot-campaign": "node tests/botCampaign.test.mjs"
+    "test:bot-campaign": "node tests/botCampaign.test.mjs",
+    "test:app-update-live": "node tests/appUpdateLive.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter-tight": "^5.3.0",
