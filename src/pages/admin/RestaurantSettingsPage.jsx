@@ -8,6 +8,7 @@ import { CoverImagesField } from '@/components/CoverImagesField';
 import { useTempValue } from '@/hooks/useTempFlag';
 import { RestaurantPayoutSection } from './RestaurantPayoutSection';
 import { RestaurantDeliverySection } from './RestaurantDeliverySection';
+import { RestaurantFiscalSection } from './RestaurantFiscalSection';
 import { RestaurantServiceAreaSection } from './RestaurantServiceAreaSection';
 
 // Restoran sozlamalari — ish tartibi, xizmat haqi, bron.
@@ -311,6 +312,9 @@ export function RestaurantSettingsPage() {
           </p>
           <RestaurantPayoutSection ref={payoutRef} restaurantId={id} />
         </section>
+
+        {/* ═══ PAYME FISKAL CHEK — o'z saqlash tugmalari bilan (RestaurantFiscalSection.jsx) ═══ */}
+        <RestaurantFiscalSection restaurantId={id} />
 
         {msg && (
           <div className={`text-sm rounded-xl px-4 py-3 ${msg.type === 'ok' ? 'text-green-600 bg-green-50' : 'text-red-600 bg-red-50'}`}>

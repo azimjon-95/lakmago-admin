@@ -372,6 +372,12 @@ export const adminApi = {
   // TO'LIQ rekvizit (bank hisob / karta raqami) — har ko'rish serverda audit'ga yoziladi
   revealRestaurantPayout: (id) => apiFetch(`/admin/restaurants/${id}/payout/reveal`),
 
+  // ═══ Payme fiskal sozlamalari (IKPU/MXIK, package_code, QQS) — faqat 'billing' huquqi ═══
+  getRestaurantFiscal: (id) => apiFetch(`/admin/restaurants/${id}/fiscal`),
+  setRestaurantFiscalDefaults: (id, data) => apiFetch(`/admin/restaurants/${id}/fiscal`, { method: 'PATCH', body: JSON.stringify(data) }),
+  setDishFiscal: (dishId, data) => apiFetch(`/admin/dishes/${dishId}/fiscal`, { method: 'PATCH', body: JSON.stringify(data) }),
+  bulkDishFiscal: (id, data) => apiFetch(`/admin/restaurants/${id}/fiscal/bulk`, { method: 'PATCH', body: JSON.stringify(data) }),
+
   // Kirim-chiqim (platformaning o'z xarajatlari)
   getExpenses: (q = '') => apiFetch(`/admin/expenses${q}`),
   createExpense: (data) => apiFetch('/admin/expenses', { method: 'POST', body: JSON.stringify(data) }),
