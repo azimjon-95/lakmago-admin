@@ -335,6 +335,7 @@ function PaySheet({ courier, onClose, onSaved }) {
   const [daily, setDaily] = useState(courier.dailyPaySom ? String(courier.dailyPaySom) : '');
   const [salary, setSalary] = useState(courier.monthlySalarySom ? String(courier.monthlySalarySom) : '');
   const [show, setShow] = useState(courier.showEarnings !== false);
+  const [showCollect, setShowCollect] = useState(courier.showCollect !== false);
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -344,7 +345,7 @@ function PaySheet({ courier, onClose, onSaved }) {
     if (mode === 'salary' && !(Number(salary) > 0)) return setErr('Oylik summasini yozing');
     setSaving(true); setErr('');
     try {
-      await adminApi.setCourierPay(courier.id, { payMode: mode, dailyPaySom: Number(daily) || 0, monthlySalarySom: Number(salary) || 0, showEarnings: show });
+      await adminApi.setCourierPay(courier.id, { payMode: mode, dailyPaySom: Number(daily) || 0, monthlySalarySom: Number(salary) || 0, showEarnings: show, showCollect });
       onSaved();
     } catch (e) { setErr(errText(e)); }
     setSaving(false);
@@ -377,6 +378,13 @@ function PaySheet({ courier, onClose, onSaved }) {
         <span>
           <span className="block text-[15px] font-bold text-ink">Kuryerga yetkazish haqini ko‘rsatish</span>
           <span className="block text-[12.5px] text-muted">O‘chirilsa — ilovada har buyurtmaning haqi ko‘rinmaydi (naqd olinadigan summa ko‘rinadi). Kunlik/oylikda odatda o‘chiriladi.</span>
+        </span>
+      </label>
+      <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl bg-canvas p-4">
+        <input type="checkbox" className="mt-1 h-5 w-5" checked={showCollect} onChange={(e) => setShowCollect(e.target.checked)} />
+        <span>
+          <span className="block text-[15px] font-bold text-ink">Mijozdan olinadigan summani ko‘rsatish</span>
+          <span className="block text-[12.5px] text-muted">Yoqilgan bo‘lsa — kuryer naqd to‘lovda mijozdan JAMI qancha olishini ko‘radi (masalan 120 000; yetkazish puli alohida ajratilmaydi). O‘chirilsa — summa ilovada ko‘rinmaydi.</span>
         </span>
       </label>
       <p className="mt-3 text-[12px] text-muted">Faqat YANGI yetkazishlarga ta’sir qiladi: hisoblangan buyurtmalar o‘zgarmaydi.</p>
