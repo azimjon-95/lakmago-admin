@@ -413,6 +413,10 @@ export const adminApi = {
   setRestaurantCouriers: (restaurantId, courierIds) => apiFetch(`/admin/restaurants/${restaurantId}/couriers`, { method: 'PUT', body: JSON.stringify({ courierIds }) }),
   getCourierSettings: () => apiFetch('/admin/courier-settings'),
   updateCourierSettings: (data) => apiFetch('/admin/courier-settings', { method: 'PATCH', body: JSON.stringify(data) }),
+  // Kuryerga qanday haq to'lanadi (har yetkazishdan / kunlik / oylik; haqni ko'rsatish) — FAQAT bosh admin
+  setCourierPay: (id, data) => apiFetch(`/admin/courier-accounts/${id}/pay`, { method: 'PATCH', body: JSON.stringify(data) }),
+  // LokmaGo yetkazish daromadi: from/to — YYYY-MM-DD (Toshkent kunlari, ikkalasi ham kiradi)
+  getDeliveryIncome: (from, to, courierId) => apiFetch(`/admin/delivery-income?from=${from}&to=${to}${courierId ? `&courierId=${courierId}` : ''}`),
   // Rejim, tekin yetkazish, foiz — FAQAT bosh admin; tuman — restoranlar bo'limi xodimi ham
   updateRestaurantCourierSettings: (id, data) => apiFetch(`/admin/restaurants/${id}/courier-settings`, { method: 'PATCH', body: JSON.stringify(data) }),
   updateRestaurantDistrict: (id, district) => apiFetch(`/admin/restaurants/${id}/district`, { method: 'PATCH', body: JSON.stringify({ district }) }),

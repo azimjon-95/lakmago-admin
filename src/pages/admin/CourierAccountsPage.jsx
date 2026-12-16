@@ -29,7 +29,9 @@ const LEDGER = {
   courier_cash: ['Mijozdan naqd olindi', 'ti-cash', 'text-red-600 bg-red-50'], courier_earning: ['Yetkazish ulushi', 'ti-moped', 'text-green-700 bg-green-50'],
   courier_handover: ['Naqd topshirildi', 'ti-arrow-down-circle', 'text-green-700 bg-green-50'], courier_payout: ['Kuryerga to‘landi', 'ti-arrow-up-circle', 'text-blue-700 bg-blue-50'],
   courier_adjustment: ['Tuzatish', 'ti-adjustments', 'text-amber-700 bg-amber-50'],
+  courier_daily: ['Kunlik haq', 'ti-calendar-dollar', 'text-green-700 bg-green-50'],
 };
+const PAY_MODES = { per_order: ['Har yetkazishdan', 'Har buyurtma uchun o‘z ulushi'], daily: ['Kunlik', 'Kuniga qat‘iy pul; yetkazish pullari LokmaGo daromadiga'], salary: ['Oylik', 'Oylik maosh; yetkazish pullari LokmaGo daromadiga'] };
 const EVENT_LABEL = { claimed: 'Oldi (qutidan)', released: 'Qaytardi', picked_up: 'Taomni oldi', delivered: 'Topshirdi', admin_assigned: 'Admin biriktirdi', admin_released: 'Admin qaytardi' };
 const FLAG_LABEL = {
   far_from_restaurant: 'Restorandan uzoqda «oldim» bosdi', far_from_customer: 'Mijoz manzilidan uzoqda «topshirdim» bosdi',
@@ -60,7 +62,7 @@ export function CourierAccountsPage() {
     { id: 'live', label: 'Jonli', icon: 'ti-map-pin' },
     { id: 'pool', label: 'Quti', icon: 'ti-package', badge: badges.pool },
     { id: 'control', label: 'Nazorat', icon: 'ti-shield-check', badge: badges.control, alert: true },
-    ...(isAdmin ? [{ id: 'settings', label: 'Sozlamalar', icon: 'ti-adjustments' }] : []),
+    ...(isAdmin ? [{ id: 'income', label: 'Daromad', icon: 'ti-chart-bar' }, { id: 'settings', label: 'Sozlamalar', icon: 'ti-adjustments' }] : []),
   ];
 
   return (
@@ -81,6 +83,7 @@ export function CourierAccountsPage() {
       {tab === 'live' && <LiveView />}
       {tab === 'pool' && <PoolView />}
       {tab === 'control' && <ControlView />}
+      {tab === 'income' && isAdmin && <IncomeView />}
       {tab === 'settings' && isAdmin && <CourierSettings />}
       {tab === 'list' && <Fab label="Kuryer" onClick={() => setNewTick((n) => n + 1)} />}
     </div>
@@ -97,6 +100,7 @@ function CourierList({ newTick }) {
   const [filter, setFilter] = useState('all');
   const [editing, setEditing] = useState(undefined);        // undefined — yopiq, null — yangi
   const [ledgerOf, setLedgerOf] = useState(null);
+  const [payOf, setPayOf] = useState(null);
 
   const load = useCallback(async () => {
     try { setData(await adminApi.getCourierAccounts()); setError(''); } catch (e) { setError(errText(e)); setData((d) => d || { couriers: [] }); }
@@ -163,17 +167,19 @@ function CourierList({ newTick }) {
         <EmptyState icon="ti-search" title="Hech narsa topilmadi" text="Qidiruv yoki filtrni o‘zgartiring." action={<Btn onClick={() => { setQ(''); setFilter('all'); }}>Tozalash</Btn>} />
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {shown.map((c) => <CourierCard key={c.id} c={c} districts={districts} onLedger={() => setLedgerOf(c)} onEdit={() => setEditing(c)} onToggle={() => toggle(c)} />)}
+          {shown.map((c) => <CourierCard key={c.id} c={c} districts={districts} onLedger={() => setLedgerOf(c)} onEdit={() => setEditing(c)} onPay={() => setPayOf(c)} onToggle={() => toggle(c)} />)}
         </div>
       )}
 
       {editing !== undefined && <CourierForm courier={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
       {ledgerOf && <LedgerSheet courier={ledgerOf} onClose={() => { setLedgerOf(null); load(); }} />}
+      {payOf && <PaySheet courier={payOf} onClose={() => setPayOf(null)} onSaved={() => { setPayOf(null); load(); }} />}
     </>
   );
 }
 
-function CourierCard({ c, districts, onLedger, onEdit, onToggle }) {
+function CourierCard({ c, districts, onLedger, onEdit, onToggle, onPay }) {
+  const isAdmin = useAuth((s) => s.user?.role === 'admin');
   const online = c.onShift && c.isActive;
   const veh = VEHICLES[c.vehicle];
   const dList = c.workDistricts || [];
@@ -206,6 +212,9 @@ function CourierCard({ c, districts, onLedger, onEdit, onToggle }) {
           ? <a href={`tel:${c.phone}`} className="cs-tap inline-flex h-10 items-center gap-1.5 rounded-full bg-canvas px-3.5 text-[14px] font-semibold text-ink"><i className="ti ti-phone text-base text-green-700" />{c.phone}</a>
           : <Badge tone="amber" icon="ti-phone-off">Telefon yo‘q</Badge>}
         {c.activeOrders > 0 && <Badge tone="orange" icon="ti-package">{c.activeOrders} ta buyurtma</Badge>}
+        <Badge tone={c.payMode && c.payMode !== 'per_order' ? 'orange' : undefined} icon="ti-coin">
+          {c.payMode === 'daily' ? `Kunlik ${som(c.dailyPaySom)}` : c.payMode === 'salary' ? `Oylik ${som(c.monthlySalarySom)}` : 'Har yetkazishdan'}
+        </Badge>
         <span className="text-[12px] text-muted">kirdi: {when(c.lastLoginAt)}</span>
       </div>
 
@@ -222,8 +231,9 @@ function CourierCard({ c, districts, onLedger, onEdit, onToggle }) {
           )}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className={`mt-4 grid gap-2 ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <Btn icon="ti-cash" onClick={onLedger} className="px-2 text-[14px]">Kassa</Btn>
+        {isAdmin && <Btn icon="ti-coin" onClick={onPay} className="px-2 text-[14px]">Haq</Btn>}
         <Btn icon="ti-pencil" onClick={onEdit} className="px-2 text-[14px]">Tahrir</Btn>
         <Btn tone={c.isActive ? 'danger' : 'success'} icon={c.isActive ? 'ti-lock' : 'ti-lock-open'} onClick={onToggle} className="px-2 text-[14px]">{c.isActive ? 'Blok' : 'Ochish'}</Btn>
       </div>
@@ -315,6 +325,61 @@ function CourierForm({ courier, onClose, onSaved }) {
           ))}
         </div>
       </Field>
+    </Sheet>
+  );
+}
+
+/* ───────────── Kuryer haqi (faqat bosh admin) ───────────── */
+function PaySheet({ courier, onClose, onSaved }) {
+  const [mode, setMode] = useState(courier.payMode || 'per_order');
+  const [daily, setDaily] = useState(courier.dailyPaySom ? String(courier.dailyPaySom) : '');
+  const [salary, setSalary] = useState(courier.monthlySalarySom ? String(courier.monthlySalarySom) : '');
+  const [show, setShow] = useState(courier.showEarnings !== false);
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const pickMode = (m) => { setMode(m); setErr(''); if (m !== 'per_order' && show === true && courier.payMode === 'per_order') setShow(false); if (m === 'per_order') setShow(true); };
+  const save = async () => {
+    if (mode === 'daily' && !(Number(daily) > 0)) return setErr('Kunlik haq summasini yozing');
+    if (mode === 'salary' && !(Number(salary) > 0)) return setErr('Oylik summasini yozing');
+    setSaving(true); setErr('');
+    try {
+      await adminApi.setCourierPay(courier.id, { payMode: mode, dailyPaySom: Number(daily) || 0, monthlySalarySom: Number(salary) || 0, showEarnings: show });
+      onSaved();
+    } catch (e) { setErr(errText(e)); }
+    setSaving(false);
+  };
+  return (
+    <Sheet title="Kuryer haqi" subtitle={courier.name} onClose={onClose}
+      footer={<div className="grid grid-cols-[1fr_2fr] gap-3"><Btn onClick={onClose}>Bekor</Btn><Btn tone="primary" onClick={save} disabled={saving}>{saving ? 'Saqlanmoqda…' : 'Saqlash'}</Btn></div>}>
+      {err && <div className="mb-4"><Banner>{err}</Banner></div>}
+      <div className="space-y-2">
+        {Object.entries(PAY_MODES).map(([k, [label, hint]]) => (
+          <button key={k} type="button" onClick={() => pickMode(k)} aria-pressed={mode === k}
+            className={`cs-tap w-full rounded-2xl border-[1.5px] px-4 py-3 text-left ${mode === k ? 'border-brand-400 bg-brand-50' : 'border-transparent bg-canvas'}`}>
+            <div className="text-[15px] font-bold text-ink">{label}</div>
+            <div className="mt-0.5 text-[12.5px] text-muted">{hint}</div>
+          </button>
+        ))}
+      </div>
+      {mode === 'daily' && (
+        <Field label="Kunlik haq (so‘m)" hint="Kuryer smenani tugatganda shu kun uchun BIR marta kassasiga yoziladi (ish bo‘lmasa ham). Yetkazish pullari LokmaGo daromadiga yig‘iladi.">
+          <MoneyInput value={daily} onChange={setDaily} />
+        </Field>
+      )}
+      {mode === 'salary' && (
+        <Field label="Oylik (so‘m)" hint="Faqat ma’lumot uchun. Avtomatik yozuv yo‘q — to‘lagach «Kassa» → «To‘landi» deb yozing. Yetkazish pullari LokmaGo daromadiga yig‘iladi.">
+          <MoneyInput value={salary} onChange={setSalary} />
+        </Field>
+      )}
+      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-canvas p-4">
+        <input type="checkbox" className="mt-1 h-5 w-5" checked={show} onChange={(e) => setShow(e.target.checked)} />
+        <span>
+          <span className="block text-[15px] font-bold text-ink">Kuryerga yetkazish haqini ko‘rsatish</span>
+          <span className="block text-[12.5px] text-muted">O‘chirilsa — ilovada har buyurtmaning haqi ko‘rinmaydi (naqd olinadigan summa ko‘rinadi). Kunlik/oylikda odatda o‘chiriladi.</span>
+        </span>
+      </label>
+      <p className="mt-3 text-[12px] text-muted">Faqat YANGI yetkazishlarga ta’sir qiladi: hisoblangan buyurtmalar o‘zgarmaydi.</p>
     </Sheet>
   );
 }
@@ -719,21 +784,109 @@ function TraceSheet({ trace, onClose }) {
   );
 }
 
+/* ═══════════════════════════ DAROMAD (faqat bosh admin) ═══════════════════════════ */
+const ymd = (d) => new Date(d.getTime() + 5 * 3600_000).toISOString().slice(0, 10);   // Toshkent kuni
+function IncomeView() {
+  const today = ymd(new Date());
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(async (f = from, t = to) => {
+    setLoading(true); setErr('');
+    try { setData(await adminApi.getDeliveryIncome(f, t)); } catch (e) { setErr(errText(e)); }
+    setLoading(false);
+  }, [from, to]);
+  useEffect(() => { load(today, today); /* birinchi ochilishda bugun */ // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+  const quick = (days) => { const f = ymd(new Date(Date.now() - (days - 1) * 86400_000)); setFrom(f); setTo(today); load(f, today); };
+
+  return (
+    <div className="space-y-4" data-testid="delivery-income">
+      <div className="rounded-3xl border border-line bg-white p-4">
+        <div className="no-scrollbar -mx-1 mb-3 flex gap-2 overflow-x-auto px-1">
+          {[[1, 'Bugun'], [7, '7 kun'], [30, '30 kun']].map(([d, l]) => <button key={l} onClick={() => quick(d)} className="cs-tap h-9 flex-none rounded-full bg-canvas px-4 text-[13px] font-semibold text-muted">{l}</button>)}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-[12px] font-semibold text-muted">Dan<input type="date" className="cs-input mt-1" value={from} max={today} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="text-[12px] font-semibold text-muted">Gacha<input type="date" className="cs-input mt-1" value={to} max={today} onChange={(e) => setTo(e.target.value)} /></label>
+        </div>
+        <div className="mt-3"><Btn tone="primary" full icon="ti-refresh" onClick={() => load()} disabled={loading}>{loading ? 'Hisoblanmoqda…' : 'Ko‘rsatish'}</Btn></div>
+      </div>
+      {err && <Banner>{err}</Banner>}
+      {!data ? <Skeleton className="h-40" /> : (
+        <>
+          <div className={`rounded-3xl p-5 ${data.netIncomeSom >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
+            <div className="text-[13px] font-medium text-muted">LokmaGo yetkazish daromadi (sof)</div>
+            <div className={`mt-1 text-[34px] font-bold leading-none tabular-nums ${data.netIncomeSom >= 0 ? 'text-green-700' : 'text-red-600'}`}>{som(data.netIncomeSom)}</div>
+            <div className="mt-2 text-[12.5px] text-muted">{data.deliveries} ta yetkazish{data.freeDeliveries ? ` · ${data.freeDeliveries} tasi tekin (LokmaGo hisobidan)` : ''}</div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Stat icon="ti-moped" label="Mijozlar to‘lagan" value={somTile(data.customerPaidSom)} sub="yetkazish puli" />
+            <Stat icon="ti-gift" label="Tekin yetkazish" value={somTile(data.subsidySom)} sub="LokmaGo qoplagan narx" />
+            <Stat icon="ti-user-dollar" label="Kuryer ulushi" value={somTile(data.courierPerOrderSom)} sub="har yetkazishdan" />
+            <Stat icon="ti-calendar-dollar" label="Kunlik haqlar" value={somTile(data.courierDailySom)} sub="smena tugaganda" />
+          </div>
+          <div className="rounded-2xl bg-canvas px-4 py-3 text-[12.5px] leading-relaxed text-muted">
+            Sof daromad = mijozlar to‘lagan yetkazish − har yetkazishdan kuryer ulushi − kunlik haqlar. Kuryerlarga to‘langan pul ({som(data.payoutsSom)}) va topshirilgan naqd ({som(data.handoverSom)}) daromad emas — kassa harakati.
+            {data.truncated && ' Diqqat: buyurtmalar ko‘p — hisobot qisman. Davrni qisqartiring.'}
+          </div>
+          {data.couriers.length > 0 && (
+            <div className="rounded-3xl border border-line bg-white p-2">
+              {data.couriers.map((c) => (
+                <div key={c.courierId} className="flex items-center gap-3 border-b border-line/60 px-3 py-3 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[14.5px] font-bold text-ink">{c.name}</div>
+                    <div className="text-[12px] text-muted">{c.deliveries} ta · {PAY_MODES[c.payMode]?.[0] || ''}</div>
+                  </div>
+                  <div className="text-right text-[12px] text-muted tabular-nums">
+                    <div>to‘langan {som(c.customerPaidSom)}</div>
+                    <div>kuryerga {som(c.perOrderSom + c.dailySom)}</div>
+                  </div>
+                  <div className={`w-24 flex-none text-right text-[15px] font-bold tabular-nums ${c.netSom >= 0 ? 'text-green-700' : 'text-red-600'}`}>{som(c.netSom)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /* ═══════════════════════════ SOZLAMALAR (faqat bosh admin) ═══════════════════════════ */
+const tariffStr = (t = {}) => ({ basePrice: String(t.basePrice ?? ''), freeKm: String(t.freeKm ?? ''), perKm: String(t.perKm ?? ''), minFee: String(t.minFee ?? 0), maxFee: String(t.maxFee ?? 0), maxDistanceKm: String(t.maxDistanceKm ?? 0) });
+const settingsStr = (r) => ({ commissionPercent: String(r.commissionPercent), debtLimitSom: String(r.debtLimitSom), maxActiveOrders: String(r.maxActiveOrders), claimStaleSignalMin: String(r.claimStaleSignalMin ?? 4), claimMaxMin: String(r.claimMaxMin ?? 45), tariff: tariffStr(r.deliveryTariff) });
+/** Server (deliveryEngine.calcDeliveryPrice) bilan bir xil formula — faqat misol uchun */
+const tariffPrice = (km, t) => {
+  const base = Math.max(0, Math.round(Number(t.basePrice) || 0)); const free = Math.max(0, Number(t.freeKm) || 0); const per = Math.max(0, Math.round(Number(t.perKm) || 0));
+  let p = base + Math.round((Math.max(0, km - free) * per) / 100) * 100;
+  const mn = Number(t.minFee) || 0; const mx = Number(t.maxFee) || 0;
+  if (mn > 0 && p < mn) p = mn; if (mx > 0 && p > mx) p = mx;
+  return p;
+};
 function CourierSettings() {
   const [s, setS] = useState(null);
   const [msg, setMsg] = useState(null);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { adminApi.getCourierSettings().then((r) => setS({ commissionPercent: String(r.commissionPercent), debtLimitSom: String(r.debtLimitSom), maxActiveOrders: String(r.maxActiveOrders) })).catch((e) => setMsg({ type: 'err', text: errText(e) })); }, []);
+  useEffect(() => { adminApi.getCourierSettings().then((r) => setS(settingsStr(r))).catch((e) => setMsg({ type: 'err', text: errText(e) })); }, []);
   if (!s) return msg ? <Banner>{msg.text}</Banner> : <div className="space-y-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div>;
   const set = (k, v) => { setS((x) => ({ ...x, [k]: v })); setMsg(null); };
+  const setT = (k, v) => { setS((x) => ({ ...x, tariff: { ...x.tariff, [k]: v } })); setMsg(null); };
   const save = async () => {
-    const body = { commissionPercent: Number(s.commissionPercent), debtLimitSom: Number(s.debtLimitSom), maxActiveOrders: Number(s.maxActiveOrders) };
+    const t = Object.fromEntries(Object.entries(s.tariff).map(([k, v]) => [k, Number(v) || 0]));
+    const body = {
+      commissionPercent: Number(s.commissionPercent), debtLimitSom: Number(s.debtLimitSom), maxActiveOrders: Number(s.maxActiveOrders),
+      claimStaleSignalMin: Number(s.claimStaleSignalMin), claimMaxMin: Number(s.claimMaxMin), deliveryTariff: t,
+    };
     if (!(body.commissionPercent >= 0 && body.commissionPercent <= 100)) return setMsg({ type: 'err', text: 'Foiz 0 dan 100 gacha bo‘lsin' });
     if (!(body.debtLimitSom >= 0)) return setMsg({ type: 'err', text: 'Naqd chegarasi noto‘g‘ri' });
     if (!(body.maxActiveOrders >= 1 && body.maxActiveOrders <= 10)) return setMsg({ type: 'err', text: 'Bir vaqtdagi buyurtmalar 1–10 bo‘lsin' });
+    if (t.maxFee > 0 && t.minFee > t.maxFee) return setMsg({ type: 'err', text: 'Eng kam narx eng ko‘pidan katta bo‘lmasin' });
+    if (!(body.claimStaleSignalMin >= 1 && body.claimStaleSignalMin <= 60 && body.claimMaxMin >= 10 && body.claimMaxMin <= 240)) return setMsg({ type: 'err', text: 'Qaytarish vaqtlari noto‘g‘ri' });
     setSaving(true); setMsg(null);
-    try { const r = await adminApi.updateCourierSettings(body); setS({ commissionPercent: String(r.commissionPercent), debtLimitSom: String(r.debtLimitSom), maxActiveOrders: String(r.maxActiveOrders) }); setMsg({ type: 'ok', text: 'Saqlandi. Yangi buyurtmalarga qo‘llanadi.' }); }
+    try { const r = await adminApi.updateCourierSettings(body); setS(settingsStr(r)); setMsg({ type: 'ok', text: 'Saqlandi. Yangi buyurtmalarga qo‘llanadi.' }); }
     catch (e) { setMsg({ type: 'err', text: errText(e) }); }
     setSaving(false);
   };
@@ -741,19 +894,40 @@ function CourierSettings() {
   const ex = Math.round(30000 * (1 - pct / 100));
   return (
     <div className="mx-auto max-w-lg space-y-4">
+      <div className="rounded-3xl border border-line bg-white p-5" data-testid="delivery-tariff">
+        <h3 className="mb-1 text-[16px] font-bold text-ink">Yetkazish narxi (LokmaGo tarifi)</h3>
+        <p className="mb-4 text-[13px] text-muted">«LokmaGo kuryeri» va «Ikkalasi» rejimidagi HAMMA restoran uchun bitta narx, masofaga (km) qarab. Restoranlar buni o‘zgartira olmaydi. «O‘z kuryeri» restoranlar o‘z narxini o‘zi belgilaydi.</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Boshlang‘ich narx"><MoneyInput value={s.tariff.basePrice} onChange={(v) => setT('basePrice', v)} /></Field>
+          <Field label="Shu masofagacha (km)" hint="Boshlang‘ich narx shu km gacha"><input className="cs-input tabular-nums" type="number" inputMode="decimal" min="0" step="0.5" value={s.tariff.freeKm} onChange={(e) => setT('freeKm', e.target.value)} /></Field>
+          <Field label="Har qo‘shimcha km"><MoneyInput value={s.tariff.perKm} onChange={(v) => setT('perKm', v)} /></Field>
+          <Field label="Eng uzoq masofa (km)" hint="0 — restoranning radiusi"><input className="cs-input tabular-nums" type="number" inputMode="decimal" min="0" value={s.tariff.maxDistanceKm} onChange={(e) => setT('maxDistanceKm', e.target.value)} /></Field>
+          <Field label="Eng kam narx" hint="0 — chegara yo‘q"><MoneyInput value={s.tariff.minFee} onChange={(v) => setT('minFee', v)} /></Field>
+          <Field label="Eng ko‘p narx" hint="0 — chegara yo‘q"><MoneyInput value={s.tariff.maxFee} onChange={(v) => setT('maxFee', v)} /></Field>
+        </div>
+        <div className="mt-1 grid grid-cols-4 gap-2 text-center" aria-label="Narx misollari">
+          {[1, 2, 3, 5].map((km) => <div key={km} className="rounded-2xl bg-canvas px-1 py-2"><div className="text-[10.5px] text-muted">{km} km</div><div className="text-[12.5px] font-bold tabular-nums text-ink">{som(tariffPrice(km, s.tariff))}</div></div>)}
+        </div>
+        <p className="mt-3 text-[12px] text-muted">Restoran faqat «shu summadan oshsa yetkazish tekin» chegarasini qo‘yadi — u oshganda buyurtmani restoranning o‘zi yetkazadi. «Tekin yetkazish (LokmaGo hisobidan)» yoqilgan restoranda esa chegara ishlamaydi: kuryer yetkazadi, pulini LokmaGo to‘laydi.</p>
+      </div>
+
       <div className="rounded-3xl border border-line bg-white p-5">
-        <Field label="LokmaGo foizi (har yetkazishdan)" hint="Restoranga alohida foiz uning sozlamalarida beriladi.">
+        <Field label="LokmaGo foizi (har yetkazishdan)" hint="Restoranga alohida foiz uning sozlamalarida beriladi. Faqat «har yetkazishdan» haq oladigan kuryerlarga qo‘llanadi.">
           <div className="relative"><input className="cs-input pr-10 tabular-nums" type="number" inputMode="decimal" min="0" max="100" step="0.5" value={s.commissionPercent} onChange={(e) => set('commissionPercent', e.target.value)} /><span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted">%</span></div>
         </Field>
         <div className="-mt-1 mb-5 flex items-center justify-between rounded-2xl bg-brand-50 px-4 py-3 text-[13px] text-brand-800"><span>30 000 so‘mlik yetkazishdan</span><b className="tabular-nums">kuryerga {som(ex)}</b></div>
         <Field label="Naqd chegarasi" hint="Kuryer qo‘lidagi LokmaGo puli shundan oshsa — yangi naqd buyurtma olmaydi. 0 — oldindan to‘ldirilgan balans talab qilinadi.">
           <MoneyInput value={s.debtLimitSom} onChange={(v) => set('debtLimitSom', v)} />
         </Field>
-        <Field label="Bir vaqtda nechta buyurtma" hint="Mobil ilova hozircha bitta faol buyurtmani ko‘rsatadi — 1 qoldiring.">
+        <Field label="Bir vaqtda nechta buyurtma" hint="Yangi ilova 1–3 ta buyurtmani ro‘yxat qilib ko‘rsatadi. Eski ilova bitta ko‘rsatadi — hamma kuryer ilovani yangilagach 2–3 qiling.">
           <div className="grid grid-cols-5 gap-2">
             {[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => set('maxActiveOrders', String(n))} aria-pressed={Number(s.maxActiveOrders) === n} className={`cs-tap h-12 rounded-2xl text-base font-bold ${Number(s.maxActiveOrders) === n ? 'bg-ink text-white' : 'bg-canvas text-muted'}`}>{n}</button>)}
           </div>
         </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Signal yo‘q (daqiqa)" hint="Buyurtma olgan kuryerdan shuncha daqiqa joylashuv kelmasa — qutiga qaytadi"><input className="cs-input tabular-nums" type="number" min="1" max="60" value={s.claimStaleSignalMin} onChange={(e) => set('claimStaleSignalMin', e.target.value)} /></Field>
+          <Field label="Eng ko‘p kutish (daqiqa)" hint="Restoranga yetib bormasa — shuncha daqiqadan keyin qaytadi"><input className="cs-input tabular-nums" type="number" min="10" max="240" value={s.claimMaxMin} onChange={(e) => set('claimMaxMin', e.target.value)} /></Field>
+        </div>
         {msg && <div className="mb-3"><Banner tone={msg.type === 'ok' ? 'green' : 'red'}>{msg.text}</Banner></div>}
         <Btn tone="primary" full onClick={save} disabled={saving} icon="ti-device-floppy">{saving ? 'Saqlanmoqda…' : 'Saqlash'}</Btn>
       </div>

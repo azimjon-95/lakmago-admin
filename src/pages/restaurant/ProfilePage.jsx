@@ -18,8 +18,11 @@ export function RestaurantProfilePage() {
   const [msg, flashMsg, setMsg] = useTempValue();
   const [mapOpen, setMapOpen] = useState(false);
   const [isStore, setIsStore] = useState(false); // do'kon: stol bron / zal narxi yo'q
+  // LokmaGo kuryeri yetkazadigan restoranda yetkazish NARXINI LokmaGo admini belgilaydi (km bo'yicha, hammaga bir xil)
+  const [priceLocked, setPriceLocked] = useState(false);
 
   useEffect(() => {
+    panelApi.getCourierSettings().then((r) => setPriceLocked(Boolean(r?.deliveryPricingLocked))).catch(() => {});
     panelApi.getProfile()
       .then((r) => { setIsStore(Boolean(r.isStore)); return r; })
       .then((r) => setForm({
@@ -314,6 +317,14 @@ export function RestaurantProfilePage() {
             />
           </Field>
 
+          {priceLocked ? (
+            <div className="rounded-xl bg-brand-50 border border-brand-200 p-3 text-xs leading-relaxed text-brand-800" data-testid="delivery-price-locked">
+              <div className="font-semibold mb-1">Yetkazish narxini LokmaGo belgilaydi</div>
+              Buyurtmani LokmaGo kuryeri yetkazadi, narx masofaga qarab hamma restoranga bir xil hisoblanadi — uni bu yerda o‘zgartirib bo‘lmaydi.
+              Sizda faqat «bepul yetkazish chegarasi» qoladi (pastda): buyurtma shu summadan oshsa, mijozdan yetkazish olinmaydi va <b>buyurtmani o‘zingiz yetkazib berasiz</b>.
+            </div>
+          ) : (
+          <>
           {/*
             Narx rejimi. Restoran o'ziga qulayini tanlaydi:
             bitta qat'iy narx yoki masofaga qarab.
@@ -378,7 +389,10 @@ export function RestaurantProfilePage() {
             </Field>
           )}
 
-          <Field label="Bepul yetkazish chegarasi" hint="Shu summadan boshlab bepul">
+          </>
+          )}
+
+          <Field label="Bepul yetkazish chegarasi" hint={priceLocked ? 'Shu summadan oshsa yetkazish tekin — buyurtmani o‘zingiz yetkazasiz (LokmaGo kuryeri kelmaydi)' : 'Shu summadan boshlab bepul'}>
             <MoneyInput
               value={form.freeDeliveryThreshold}
               onChange={(v) => set('freeDeliveryThreshold', v)}
@@ -389,7 +403,8 @@ export function RestaurantProfilePage() {
             <MoneyInput value={form.minOrderAmount} onChange={(v) => set('minOrderAmount', v)} />
           </Field>
 
-          {/* Mijoz nimani ko'rishini darhol ko'rsatamiz */}
+          {/* Mijoz nimani ko'rishini darhol ko'rsatamiz (narx LokmaGo belgilasa — ko'rsatilmaydi) */}
+          {!priceLocked && (
           <div className="text-xs bg-canvas rounded-lg p-3 leading-relaxed">
             <div className="font-medium text-ink mb-1">Mijoz nimani ko‘radi</div>
             <div className="text-muted">
@@ -436,6 +451,7 @@ export function RestaurantProfilePage() {
               )}
             </div>
           </div>
+          )}
           </div>
           )}
         </Section>

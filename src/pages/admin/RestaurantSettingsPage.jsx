@@ -190,14 +190,18 @@ export function RestaurantSettingsPage() {
               value={form.deliveryFee}
               onChange={(v) => set('deliveryFee', v)}
               money
-              hint="Bo'sh yoki 0 = doim bepul"
+              hint={['lokma', 'both'].includes(restaurant?.courierMode)
+                ? 'Bu restoranda ishlatilmaydi — narx LokmaGo tarifidan (Kuryerlar → Sozlamalar)'
+                : "Bo'sh yoki 0 = doim bepul"}
             />
             <NumField
               label="Bepul yetkazish chegarasi"
               value={form.freeDeliveryThreshold}
               onChange={(v) => set('freeDeliveryThreshold', v)}
               money
-              hint="Shu summadan boshlab yetkazish bepul"
+              hint={['lokma', 'both'].includes(restaurant?.courierMode)
+                ? 'Shu summadan oshsa yetkazish tekin va buyurtmani restoranning o‘zi yetkazadi'
+                : 'Shu summadan boshlab yetkazish bepul'}
             />
           </div>
 

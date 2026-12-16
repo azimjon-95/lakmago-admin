@@ -99,6 +99,13 @@ export function RestaurantDeliverySection({ restaurant }) {
       </div>
 
       {mode !== 'own' && (
+        <div className="mb-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-[12px] leading-relaxed text-brand-800" data-testid="tariff-note">
+          Bu restoranda yetkazish narxini restoran o‘zgartira olmaydi — narx <b>LokmaGo tarifidan</b> (Kuryerlar → Sozlamalar), masofaga qarab hamma restoranga bir xil.
+          Restoran faqat «bepul yetkazish chegarasi»ni qo‘yadi: buyurtma shu summadan oshsa, uni restoranning o‘zi yetkazadi.
+        </div>
+      )}
+
+      {mode !== 'own' && (
         <div className="grid gap-4 sm:grid-cols-2 rounded-xl bg-canvas p-4">
           <label className={`flex items-start gap-3 ${mode !== 'lokma' || !isAdmin ? 'opacity-60' : ''}`}>
             <input
