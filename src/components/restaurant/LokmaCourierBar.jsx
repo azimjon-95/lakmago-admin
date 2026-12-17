@@ -38,6 +38,10 @@ export function LokmaCourierBar({ order: o, courierMode, onChanged }) {
     setBusy(false);
   };
 
+  // Naqd: LokmaGo kuryeri taomni olganda restoranga taom pulini NAQD beradi; LokmaGo foizi restoran balansida qarz (server 2026-12-18)
+  const cashFromCourier = isLokma && Number.isFinite(lc?.cashFromCourierSom) && lc.cashFromCourierSom > 0 ? lc.cashFromCourierSom : null;
+  const money = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
   let status = null;
   if (isLokma) {
     if (o.status === 'delivering') {
@@ -59,9 +63,16 @@ export function LokmaCourierBar({ order: o, courierMode, onChanged }) {
           <div className="min-w-0 flex-1">
             <div>{status.text}</div>
             {lc?.phone && <a href={`tel:${lc.phone}`} className="mt-0.5 inline-block underline">{lc.phone}</a>}
+            {cashFromCourier !== null && (
+              <div className="mt-1 rounded-lg bg-white/70 px-2 py-1 text-[13px] font-bold text-ink" data-testid="cash-from-courier">
+                <i className="ti ti-cash mr-1 text-green-600" />
+                {o.status === 'delivering' ? 'Kuryer sizga berdi' : 'Kuryer taomni olganda sizga beradi'}: {money(cashFromCourier)} so‘m naqd
+                <div className="text-[11px] font-normal text-muted">LokmaGo ulushi balansingizda qarz bo‘lib yoziladi</div>
+              </div>
+            )}
             {o.finance?.freeDeliveryByLokma
               ? <div className="mt-0.5 font-normal opacity-80">Mijozga yetkazish tekin (LokmaGo hisobidan)</div>
-              : <div className="mt-0.5 font-normal opacity-80">Yetkazish puli kuryerga — sizga taom ulushi tushadi</div>}
+              : cashFromCourier === null && <div className="mt-0.5 font-normal opacity-80">Yetkazish puli kuryerga — sizga taom ulushi tushadi</div>}
           </div>
         </div>
       )}

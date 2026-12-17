@@ -26,6 +26,7 @@ import {
 const VEHICLES = { scooter: ['🛵', 'Skuter'], bike: ['🚲', 'Velosiped'], car: ['🚗', 'Mashina'], foot: ['🚶', 'Piyoda'] };
 const ORDER_STATUS = { accepted: 'Qabul qilindi', preparing: 'Tayyorlanmoqda', ready: 'Tayyor', delivering: 'Yo‘lda' };
 const LEDGER = {
+  courier_restaurant_cash: ['Restoranga taom puli berdi', 'ti-building-store', 'text-green-700 bg-green-50'],
   courier_cash: ['Mijozdan naqd olindi', 'ti-cash', 'text-red-600 bg-red-50'], courier_earning: ['Yetkazish ulushi', 'ti-moped', 'text-green-700 bg-green-50'],
   courier_handover: ['Naqd topshirildi', 'ti-arrow-down-circle', 'text-green-700 bg-green-50'], courier_payout: ['Kuryerga to‘landi', 'ti-arrow-up-circle', 'text-blue-700 bg-blue-50'],
   courier_adjustment: ['Tuzatish', 'ti-adjustments', 'text-amber-700 bg-amber-50'],

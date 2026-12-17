@@ -40,6 +40,13 @@ try {
   check('both, tanlanmagan — ikki tugma va eslatma', html.includes('O‘zim yetkazaman') && html.includes('LokmaGo kuryeri') && html.includes('Tanlang'));
   html = r(LokmaCourierBar, { order: { ...base, courierParty: 'lokma', lokmaCourier: { assigned: false }, finance: { freeDeliveryByLokma: true } }, courierMode: 'lokma' });
   check('tekin yetkazish yozuvi', html.includes('tekin'));
+  // Naqd, LokmaGo kuryeri (2026-12-18): kuryer taomni olganda restoranga taom pulini naqd beradi
+  html = r(LokmaCourierBar, { order: { ...base, courierParty: 'lokma', paymentMethod: 'cash', lokmaCourier: { assigned: true, name: 'Vali', cashFromCourierSom: 100000 } }, courierMode: 'lokma' });
+  check('naqd: «kuryer taomni olganda sizga beradi: 100 000» + qarz izohi', html.includes('taomni olganda sizga beradi') && html.includes('100 000') && html.includes('qarz'));
+  html = r(LokmaCourierBar, { order: { ...base, status: 'delivering', courierParty: 'lokma', paymentMethod: 'cash', lokmaCourier: { assigned: true, cashFromCourierSom: 100000 } }, courierMode: 'lokma' });
+  check('naqd, yo‘lda: «kuryer sizga berdi»', html.includes('Kuryer sizga berdi'));
+  html = r(LokmaCourierBar, { order: { ...base, courierParty: 'lokma', paymentMethod: 'click', lokmaCourier: { assigned: true, cashFromCourierSom: null } }, courierMode: 'lokma' });
+  check('karta: naqd yozuvi YO‘Q', !html.includes('cash-from-courier') && html.includes('taom ulushi tushadi'));
   check('yakunlangan — blok chiqmaydi', r(LokmaCourierBar, { order: { ...base, status: 'delivered', courierParty: 'lokma' }, courierMode: 'lokma' }) === '');
 
   // ── Restoran sozlamalari: bosh admin vs xodim ──
