@@ -250,6 +250,11 @@ const toQuery = (params) => {
 
 export const adminApi = {
   // Markaziy market kategoriyalari (admin boshqaradi)
+  // Yaqin manzil minimalkasi (faqat bosh admin)
+  getNearMinRules: () => apiFetch('/admin/near-min-rules'),
+  createNearMinRule: (data) => apiFetch('/admin/near-min-rules', { method: 'POST', body: JSON.stringify(data) }),
+  updateNearMinRule: (id, data) => apiFetch(`/admin/near-min-rules/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteNearMinRule: (id) => apiFetch(`/admin/near-min-rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   getMarketCategoryList: () => apiFetch('/admin/market-categories'),
   createMarketCategory: (data) => apiFetch('/admin/market-categories', { method: 'POST', body: JSON.stringify(data) }),
   updateMarketCategory: (key, data) => apiFetch(`/admin/market-categories/${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify(data) }),
