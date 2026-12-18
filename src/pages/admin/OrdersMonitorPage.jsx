@@ -156,6 +156,10 @@ export function OrdersMonitorPage() {
                         {o.courierName && ['delivering', 'ready'].includes(o.status) && (
                           <div className="text-[11px] text-purple-600 pl-6 mt-1">🛵 Kuryer: {o.courierName}</div>
                         )}
+                        {/* LokmaGo kuryeri bosqichi — restoran paneli va bot bilan bir xil matn (server: services/lokmaFlow.js) */}
+                        {o.lokmaFlow && (
+                          <div className="text-[11px] text-purple-700 pl-6 mt-1" data-testid="monitor-lokma-flow">🛵 {o.lokmaFlow.title}{o.lokmaFlow.courierName && !o.lokmaFlow.title.includes(o.lokmaFlow.courierName) ? ` · ${o.lokmaFlow.courierName}` : ''}</div>
+                        )}
                       </div>
                     );
                   })}

@@ -103,6 +103,21 @@ try {
   check('buyurtma kartasi: kuryer yo‘q edi — o‘zingiz, tanlov tugmalari YO‘Q', html.includes('smenada yo‘q edi') && !html.includes('LokmaGo kuryeri</'));
   html = r(LokmaCourierBar, { order: { ...base, status: 'accepted', courierParty: 'restaurant', selfDelivery: true, selfDeliveryReason: 'threshold' }, courierMode: 'lokma' });
   check('buyurtma kartasi: chegara sababi avvalgidek', html.includes('bepul yetkazish chegarasidan oshdi'));
+  // ── LokmaGo kuryeri oqimi (2026-12-18): server bosqich matni, faqat taom puli ──
+  const { OrderCard } = await server.ssrLoadModule('/src/pages/restaurant/OrdersPage.jsx');
+  const lk = (x = {}) => ({ ...base, _id: 'o9', createdAt: new Date().toISOString(), courierParty: 'lokma', paymentMethod: 'cash', total: 307500, deliveryFee: 0, subtotal: 307500, items: [], customer: { name: 'Mijoz' }, lokmaCourier: { assigned: true, name: 'Azimjon' }, ...x });
+  html = r(LokmaCourierBar, { order: lk({ status: 'accepted', lokmaCourier: { assigned: false }, lokmaFlow: { stage: 'notified', title: 'LokmaGo kuryeriga buyurtma haqida xabar berildi', detail: 'Tez orada kuryer yetib keladi', foodMoneySom: 307500, cashSom: 307500 } }), courierMode: 'lokma' });
+  check('qabul: «kuryerga xabar berildi», naqd taom puli, yetkazish puli YO‘Q', html.includes('xabar berildi') && html.includes('Kuryerdan olasiz') && html.includes('307 500') && !html.includes('Yetkazish puli kuryerga'));
+  html = r(LokmaCourierBar, { order: lk({ status: 'delivering', lokmaFlow: { stage: 'handed', title: 'Kuryerga topshirildi', detail: 'Kuryerdan 307 500 so‘m naqd olindi', cashSom: 307500, cashReceived: true, foodMoneySom: 307500 } }), courierMode: 'lokma' });
+  check('kuryer oldi: «Kuryerga topshirildi», «Kuryerdan olindi»', html.includes('Kuryerga topshirildi') && html.includes('Kuryerdan olindi'));
+  html = r(LokmaCourierBar, { order: lk({ status: 'ready', paymentMethod: 'click', lokmaFlow: { stage: 'waiting', title: 'Kuryer kutilmoqda · ~5 daqiqada yetib keladi', foodMoneySom: 307500, cashSom: null } }), courierMode: 'lokma' });
+  check('karta: «Taom puli: … hisobingizga»', html.includes('Taom puli: 307 500') && html.includes('hisobingizga'));
+  html = r(OrderCard, { order: lk({ status: 'ready', lokmaFlow: { stage: 'waiting', title: 'Kuryer kutilmoqda', etaMin: 5, foodMoneySom: 307500, cashSom: 307500 } }), onAdvance() {}, onCancel() {}, onDispatch() {}, courierMode: 'lokma' });
+  check('tayyor: o‘chirilgan «Kuryer kutilmoqda · ~5 daq» tugmasi', /data-testid="courier-wait"[^>]*disabled|disabled=""[^>]*data-testid="courier-wait"/.test(html) && html.includes('~<!-- -->5<!-- --> daq') && !html.includes('Kuryerga yuborish'));
+  html = r(OrderCard, { order: lk({ status: 'delivering', lokmaFlow: { stage: 'handed', title: 'Kuryerga topshirildi', cashSom: 307500, cashReceived: true, foodMoneySom: 307500 } }), onAdvance() {}, onCancel() {}, onDispatch() {}, courierMode: 'lokma' });
+  check('yo‘lda: «Kuryerga topshirildi», «Azimjon mijozga yetkazmoqda», naqd — «kuryerdan olindi»', html.includes('Kuryerga topshirildi') && html.includes('mijozga yetkazmoqda') && html.includes('kuryerdan olindi') && !html.includes('Kuryer yo‘lda'));
+  check('karta sarlavhasida faqat taom puli (307 500), yetkazish qatori yo‘q', html.includes('307 500') && !html.includes('>Yetkazish<'));
+
   // ── Kuryerlar bo'limi: qarz/balans/kassa yo'q, faqat yetkazishlar va yetkazish pullari ──
   const cap = fs.readFileSync('src/pages/admin/CourierAccountsPage.jsx', 'utf8');
   check('kuryerlar bo‘limida qarz/qo‘lidagi naqd/kassa yo‘q', !/LokmaGo qarzi|Qo‘lidagi naqd|qo‘lida naqd|balanceSom|LedgerSheet|>Kassa</.test(cap));
