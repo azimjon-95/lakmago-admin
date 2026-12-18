@@ -362,7 +362,8 @@ export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispat
   const isCash = o.paymentMethod === 'cash';
   const needsCashConfirm = o.status === 'pending' && isCash;
   const customerPhone = o.phone || o.customer?.phone || '';
-  const meta = metaOf(o);
+  // LokmaGo kuryeri oldi → «Kuryerga topshirildi» («Kuryer yo'lda» emas — restoran uchun jarayon shu yerda tugadi)
+  const meta = lokmaDelivers && o.status === 'delivering' ? { ...metaOf(o), label: 'Kuryerga topshirildi' } : metaOf(o);
   // To'g'ridan-to'g'ri bekor qilish faqat qabul qilinmagan buyurtmaga (rad etish).
   // Qabul qilingandan keyin — "Mijoz rad etdi" (LokmaGo admini tasdiqlaydi).
   const canCancel = o.status === 'pending';
@@ -408,7 +409,9 @@ export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispat
             <div className={`text-[11px] font-medium ${o.isPaid ? 'text-green-600' : 'text-amber-600'}`} data-testid="pay-line">
               {isCash ? '💵 Naqd' : '💳 Karta'}
               {' · '}
-              {o.isPaid ? "To'langan" : isCash ? "topshirilganda to'lanadi" : "To'lanmagan"}
+              {lokmaDelivers && isCash
+                ? (['delivering', 'delivered'].includes(o.status) ? 'kuryerdan olindi' : 'kuryerdan olasiz')
+                : o.isPaid ? "To'langan" : isCash ? "topshirilganda to'lanadi" : "To'lanmagan"}
             </div>
           )}
         </div>
@@ -677,9 +680,18 @@ export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispat
             ular eski, oddiy tugma bilan davom etadi.
           */}
           {o.status === 'ready' && lokmaDelivers ? (
-            <div className="min-w-0 flex-1 truncate rounded-xl bg-canvas py-3 text-center text-sm font-semibold text-muted">
-              {o.lokmaCourier?.assigned ? '🛵 Kuryer keladi — taomni bering' : '🔎 LokmaGo kuryeri kutilmoqda'}
-            </div>
+            /*
+             * Tayyor → restoranda bosiladigan amal YO'Q (o'chirilgan tugma): kuryer «Oldim» bosganda buyurtma o'zi
+             * «Kuryerga topshirildi» bo'ladi. Ichida kuryer necha daqiqada kelishi — joylashuvidan, jonli (soket, server: lokmaFlow).
+             */
+            <button type="button" disabled aria-live="polite" data-testid="courier-wait"
+              className="min-w-0 flex-1 truncate rounded-xl bg-canvas py-3 text-center text-sm font-semibold text-muted cursor-not-allowed">
+              {o.lokmaFlow?.atRestaurant || o.lokmaCourier?.atRestaurant
+                ? '🛵 Kuryer restoranda — taomni bering'
+                : (o.lokmaFlow?.etaMin ?? o.lokmaCourier?.etaMin) > 0
+                  ? <>⏳ Kuryer kutilmoqda · <span className="tabular-nums text-ink">~{o.lokmaFlow?.etaMin ?? o.lokmaCourier?.etaMin} daq</span></>
+                  : o.lokmaCourier?.assigned ? '⏳ Kuryer kutilmoqda' : '🔎 LokmaGo kuryeri kutilmoqda'}
+            </button>
           ) : o.status === 'ready' && o.fulfillment === 'delivery' ? (
             <button
               onClick={() => onDispatch(o)}
@@ -762,8 +774,10 @@ export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispat
               ✓ Mijoz olib ketdi — buyurtma yakunlandi
             </div>
           ) : (
-            <div className="text-center text-sm text-purple-600 bg-purple-50 py-2.5 rounded-lg">
-              🛵 {(lokmaDelivers ? o.lokmaCourier?.name : o.courierName) || 'Kuryer'} yo'lda — mijoz qabul qilishini kuting
+            <div className="text-center text-sm text-purple-600 bg-purple-50 py-2.5 rounded-lg" data-testid="delivering-note">
+              {lokmaDelivers
+                ? <>🛵 {o.lokmaCourier?.name || 'Kuryer'} mijozga yetkazmoqda</>
+                : <>🛵 {o.courierName || 'Kuryer'} yo'lda — mijoz qabul qilishini kuting</>}
             </div>
           )}
         </div>

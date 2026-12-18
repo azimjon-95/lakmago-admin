@@ -45,7 +45,20 @@ export function LokmaCourierBar({ order: o, courierMode, onChanged }) {
   const money = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   let status = null;
-  if (isLokma) {
+  /*
+   * Yangi server (2026-12-18): bosqich matni serverdan — bot va restoran ilovasi bilan AYNAN bir xil (services/lokmaFlow.js).
+   * Eski server (lokmaFlow yo'q) — avvalgi mahalliy matnlar.
+   */
+  const flow = isLokma ? o.lokmaFlow : null;
+  const FLOW_TONE = {
+    notified: ['bg-blue-50 text-blue-800', 'ti-bell-ringing'], coming: ['bg-green-50 text-green-800', 'ti-motorbike'],
+    waiting: ['bg-amber-50 text-amber-900', 'ti-clock-hour-4'], handed: ['bg-purple-50 text-purple-800', 'ti-circle-check'], done: ['bg-green-50 text-green-800', 'ti-circle-check'],
+  };
+  if (flow) {
+    const [tone, icon] = FLOW_TONE[flow.stage] || FLOW_TONE.notified;
+    // topshirildi/yetkazildi: pul qatori pastda alohida — izoh takrorlanmaydi
+    status = { tone, icon, text: flow.title, detail: ['handed', 'done'].includes(flow.stage) ? '' : flow.detail };
+  } else if (isLokma) {
     if (o.status === 'delivering') {
       status = { tone: 'bg-purple-50 text-purple-700', icon: 'ti-motorbike', text: `LokmaGo kuryeri${lc?.name ? ` ${lc.name}` : ''} yo‘lda` };
     } else if (lc?.assigned) {
@@ -63,16 +76,26 @@ export function LokmaCourierBar({ order: o, courierMode, onChanged }) {
         <div className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-medium ${status.tone}`}>
           <i className={`ti ${status.icon} mt-0.5`} />
           <div className="min-w-0 flex-1">
-            <div>{status.text}</div>
+            <div className="text-[13px] font-semibold" data-testid="lokma-flow-title">{status.text}</div>
+            {status.detail && <div className="mt-0.5 font-normal opacity-90">{status.detail}</div>}
             {lc?.phone && <a href={`tel:${lc.phone}`} className="mt-0.5 inline-block underline">{lc.phone}</a>}
-            {cashFromCourier !== null && (
+            {cashFromCourier !== null && !flow && (
               <div className="mt-1 rounded-lg bg-white/70 px-2 py-1 text-[13px] font-bold text-ink" data-testid="cash-from-courier">
                 <i className="ti ti-cash mr-1 text-green-600" />
                 {o.status === 'delivering' ? 'Kuryer sizga berdi' : 'Kuryer taomni olganda sizga beradi'}: {money(cashFromCourier)} so‘m naqd
                 <div className="text-[11px] font-normal text-muted">LokmaGo ulushi balansingizda qarz bo‘lib yoziladi</div>
               </div>
             )}
-            {o.finance?.freeDeliveryByLokma
+            {flow ? (
+              // Restoranga faqat TAOM puli (yetkazish puli kuryerga — ko'rsatilmaydi)
+              <div className="mt-1.5 rounded-lg bg-white/70 px-2 py-1 text-[13px] font-bold text-ink" data-testid="food-money">
+                <i className={`ti ${o.paymentMethod === 'cash' ? 'ti-cash text-green-600' : 'ti-credit-card text-blue-600'} mr-1`} />
+                {o.paymentMethod === 'cash'
+                  ? `${flow.cashReceived || ['delivering', 'delivered'].includes(o.status) ? 'Kuryerdan olindi' : 'Kuryerdan olasiz'}: ${money(flow.cashSom ?? flow.foodMoneySom)} so‘m naqd`
+                  : `Taom puli: ${money(flow.foodMoneySom)} so‘m — hisobingizga (karta)`}
+                <div className="text-[11px] font-normal text-muted">LokmaGo foizi hisob-kitobda ushlanadi</div>
+              </div>
+            ) : o.finance?.freeDeliveryByLokma
               ? <div className="mt-0.5 font-normal opacity-80">Mijozga yetkazish tekin (LokmaGo hisobidan)</div>
               : cashFromCourier === null && <div className="mt-0.5 font-normal opacity-80">Yetkazish puli kuryerga — sizga taom ulushi tushadi</div>}
           </div>
