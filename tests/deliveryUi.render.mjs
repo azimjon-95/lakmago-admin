@@ -92,6 +92,21 @@ try {
   check('menyuda faqat bitta kuryer bandi («LokmaGo kuryerlari»)', (side.match(/to: "\/courier[-\w]*"/g) || []).length === 1 && side.includes('LokmaGo kuryerlari') && !side.includes('label: "Kuryerlar"'));
   const api = fs.readFileSync('src/api/index.js', 'utf8');
   check('eski reyestr API chaqiruvlari yo‘q', !/getCouriers|createCourier\b|updateCourier\b|deleteCourier/.test(api) && !api.includes("'/admin/couriers'"));
+  // ── Kuryer smenada yo'q → restoran o'zi, o'z narxida (2026-12-18) ──
+  const { CourierNowBanner } = await server.ssrLoadModule('/src/pages/restaurant/OrdersPage.jsx');
+  html = r(CourierNowBanner, { cfg: { courierMode: 'lokma', courierNow: { available: false, couriers: [] } } });
+  check('panel: kuryer yo‘q — «o‘zingiz, o‘z narxingizda» banneri', html.includes('smenada yo‘q') && html.includes('o‘z yetkazish narxingizda') && html.includes('data-available="false"'));
+  html = r(CourierNowBanner, { cfg: { courierMode: 'lokma', courierNow: { available: true, couriers: ['Azimjon'] } } });
+  check('panel: kuryer smenada — ismi bilan', html.includes('Azimjon') && html.includes('data-available="true"'));
+  check('own rejim (courierNow yo‘q) — banner chiqmaydi', r(CourierNowBanner, { cfg: { courierMode: 'own' } }) === '');
+  html = r(LokmaCourierBar, { order: { ...base, status: 'accepted', courierParty: 'restaurant', selfDelivery: true, selfDeliveryReason: 'no_courier' }, courierMode: 'both' });
+  check('buyurtma kartasi: kuryer yo‘q edi — o‘zingiz, tanlov tugmalari YO‘Q', html.includes('smenada yo‘q edi') && !html.includes('LokmaGo kuryeri</'));
+  html = r(LokmaCourierBar, { order: { ...base, status: 'accepted', courierParty: 'restaurant', selfDelivery: true, selfDeliveryReason: 'threshold' }, courierMode: 'lokma' });
+  check('buyurtma kartasi: chegara sababi avvalgidek', html.includes('bepul yetkazish chegarasidan oshdi'));
+  // ── Kuryerlar bo'limi: qarz/balans/kassa yo'q, faqat yetkazishlar va yetkazish pullari ──
+  const cap = fs.readFileSync('src/pages/admin/CourierAccountsPage.jsx', 'utf8');
+  check('kuryerlar bo‘limida qarz/qo‘lidagi naqd/kassa yo‘q', !/LokmaGo qarzi|Qo‘lidagi naqd|qo‘lida naqd|balanceSom|LedgerSheet|>Kassa</.test(cap));
+  check('kuryerlar bo‘limida naqd — kuryerda, karta — LokmaGo’da', cap.includes('Naqd — kuryerda') && cap.includes('Karta — LokmaGo’da') && cap.includes('getCourierDeliveryStats'));
   check('eski /couriers manzili yangi sahifaga yo‘naltiriladi', /path="\/couriers" element=\{<Navigate to="\/courier-accounts"/.test(fs.readFileSync('src/App.jsx', 'utf8')));
 } finally {
   await server.close();

@@ -412,6 +412,8 @@ export const adminApi = {
   releaseCourier: (orderId) => apiFetch(`/admin/orders/${orderId}/courier-release`, { method: 'POST' }),
   // Nazorat: jonli joylashuv, kuryer yo'li, buyurtma izi, shubhali voqealar; restoranga kuryer biriktirish
   getCourierLive: () => apiFetch('/admin/courier-accounts/live'),
+  // Kuryerlar bo'limi: nechta yetkazdi, yetkazish pullari (naqd — kuryerda, karta — LokmaGo'da)
+  getCourierDeliveryStats: (from, to) => apiFetch(`/admin/courier-accounts/delivery-stats?from=${from}&to=${to}`),
   getCourierTrack: (id, from, to) => apiFetch(`/admin/courier-accounts/${id}/track?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   getCourierTrace: (orderId) => apiFetch(`/admin/orders/${orderId}/courier-trace`),
   getCourierEvents: (since) => apiFetch(`/admin/courier-events${since ? `?since=${encodeURIComponent(since)}` : ''}`),
