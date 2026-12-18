@@ -11,6 +11,7 @@
     "test:incident-mode": "node --test tests/incidentMode.test.mjs",
     "test:delivery-ui": "node tests/deliveryUi.render.mjs",
     "test:groups": "node tests/groups.render.mjs",
+    "test:finance-lock": "node tests/financeLock.render.mjs",
     "test:advideo": "node --test tests/adVideo.test.mjs",
     "test:market-categories": "node --test tests/marketCategories.admin.mjs",
     "test:district-scope": "node --test tests/districtScope.test.mjs",

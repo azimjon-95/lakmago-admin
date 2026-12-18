@@ -7,6 +7,10 @@ import { PeriodFilter } from '@/components/billing/PeriodFilter';
 import { RestaurantOrdersModal } from '@/components/billing/RestaurantOrdersModal';
 import { PayoutModal } from '@/components/billing/PayoutModal';
 import { PayoutsHistoryModal } from '@/components/billing/PayoutsHistoryModal';
+import { FinanceLockModal } from '@/components/financeLock/FinanceLockModal';
+import { BalanceAdjustSheet } from '@/components/financeLock/BalanceAdjustSheet';
+import { AuditSheet } from '@/components/financeLock/AuditSheet';
+import { useFinanceLock } from '@/store/financeLock';
 import { rangeFor, buildQuery, periodLabel } from '@/lib/billingPeriod';
 
 /*
@@ -151,12 +155,30 @@ export function BillingPage() {
   const [payTarget, setPayTarget] = useState(null);
   const [ordersView, setOrdersView] = useState(null);   // { restaurant, method }
   const [historyView, setHistoryView] = useState(null); // restoran
+  // Moliya qulfi (PIN): ochiq bo'lsa restoran balansini tuzatish mumkin; hammasi jurnalga yoziladi
+  const finToken = useFinanceLock((st) => st.token);
+  const finExpires = useFinanceLock((st) => st.expiresAt);
+  const finUnlocked = Boolean(finToken) && finExpires > Date.now();
+  const [lockOpen, setLockOpen] = useState(false);
+  const [adjustTarget, setAdjustTarget] = useState(null);
+  const [auditView, setAuditView] = useState(null);          // { restaurant|null }
 
   if (initialLoading) return <div className="p-6 text-muted">Yuklanmoqda...</div>;
 
   return (
     <div className="p-4 sm:p-6">
       <h1 className="text-xl font-semibold text-ink mb-1 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setLockOpen(true)}
+          aria-label={finUnlocked ? 'Moliya qulfi ochiq' : 'Moliya qulfi yopiq'}
+          title={finUnlocked ? 'Qulf ochiq — tuzatishlar yoqilgan' : 'Tuzatishlar uchun PIN kiriting'}
+          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-lg transition-colors ${
+            finUnlocked ? 'bg-green-100 text-green-700' : 'bg-brand-50 text-brand-600 hover:bg-brand-100/60'
+          }`}
+        >
+          <i className={`ti ${finUnlocked ? 'ti-lock-open' : 'ti-lock'}`} />
+        </button>
         Moliya
         {/* Jonli yangilandi — qisqa yashil belgi */}
         <span
@@ -344,6 +366,16 @@ export function BillingPage() {
                         </div>
                       )}
                     </div>
+                    <div className="flex flex-none items-center">
+                    {finUnlocked && (
+                      <button
+                        type="button"
+                        onClick={() => setAdjustTarget(r)}
+                        className="mr-2 flex-none rounded-lg border border-brand-400 px-3 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50"
+                      >
+                        <i className="ti ti-adjustments-dollar mr-1" />Tuzatish
+                      </button>
+                    )}
                     {r.balans > 0 && (
                       <button
                         onClick={() => setPayTarget(r)}
@@ -352,6 +384,7 @@ export function BillingPage() {
                         To'lash
                       </button>
                     )}
+                    </div>
                   </div>
                 </div>
               );
@@ -369,6 +402,23 @@ export function BillingPage() {
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); loadAgreements(); load(); }}
         />
+      )}
+
+      {lockOpen && (
+        <FinanceLockModal onClose={() => setLockOpen(false)} onOpenHistory={() => setAuditView({ restaurant: null })} />
+      )}
+
+      {adjustTarget && (
+        <BalanceAdjustSheet
+          restaurant={adjustTarget}
+          onClose={() => setAdjustTarget(null)}
+          onNeedUnlock={() => { setAdjustTarget(null); setLockOpen(true); }}
+          onDone={() => { setAdjustTarget(null); load(); }}
+        />
+      )}
+
+      {auditView && (
+        <AuditSheet restaurant={auditView.restaurant} onClose={() => setAuditView(null)} />
       )}
 
       {payTarget && (

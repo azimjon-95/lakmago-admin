@@ -405,6 +405,12 @@ export const adminApi = {
   // Katalog hududi (kuryer tumanidan alohida) — server koordinatadan aniqlaydi; override faqat bosh admin, sabab bilan
   districtPreview: (lat, lng) => apiFetch(`/admin/district-preview?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`),
   setServiceDistrictOverride: (id, districtId, reason) => apiFetch(`/admin/restaurants/${id}/service-district`, { method: 'PATCH', body: JSON.stringify({ districtId, reason }) }),
+  // Moliya qulfi (4 xonali PIN) va restoran balansini tuzatish — server: controllers/financeLock.js
+  financeLockStatus: () => apiFetch('/admin/finance-lock/status'),
+  financeLockSetup: (pin) => apiFetch('/admin/finance-lock/setup', { method: 'POST', body: JSON.stringify({ pin }) }),
+  financeLockUnlock: (pin) => apiFetch('/admin/finance-lock/unlock', { method: 'POST', body: JSON.stringify({ pin }) }),
+  financeAudit: (q = '') => apiFetch(`/admin/finance-lock/audit${q}`),
+  adjustRestaurantBalance: (id, data, unlockToken) => apiFetch(`/admin/finance/restaurants/${id}/balance-adjust`, { method: 'POST', body: JSON.stringify(data), headers: { 'X-Finance-Unlock': unlockToken || '' } }),
   getCourierLedger: (id) => apiFetch(`/admin/courier-accounts/${id}/ledger`),
   addCourierLedger: (id, data) => apiFetch(`/admin/courier-accounts/${id}/ledger`, { method: 'POST', body: JSON.stringify(data) }),
   getCourierPool: (district) => apiFetch(`/admin/courier-pool${district ? `?district=${encodeURIComponent(district)}` : ''}`),
