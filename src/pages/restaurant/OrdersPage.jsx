@@ -221,7 +221,9 @@ export function RestaurantOrdersPage() {
   const { data: courierCfg } = useQuery({
     queryKey: ['panel-courier-settings'],
     queryFn: () => panelApi.getCourierSettings(),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 20 * 1000,
+    // lokma/both: kuryer smenada bormi — har 30 s (yo'q bo'lsa yangi buyurtmalarni restoran o'zi yetkazadi)
+    refetchInterval: (q) => (q.state.data?.courierNow ? 30 * 1000 : false),
     retry: false,
   });
   // "Mijoz rad etdi" oynasi
@@ -234,6 +236,7 @@ export function RestaurantOrdersPage() {
 
   return (
     <div className="flex-1 p-4 sm:p-6 min-w-0">
+      <CourierNowBanner cfg={courierCfg} />
       <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-semibold text-ink flex items-center gap-2 flex-wrap">
@@ -329,6 +332,30 @@ export function RestaurantOrdersPage() {
  * "To'lov qabul qilindi" tugmasi YO'Q: naqd to'lov buyurtma yakunlanganda server
  * tomonidan AVTOMATIK "to'langan" bo'ladi.
  */
+/**
+ * LokmaGo kuryeri hozir bormi (faqat 'lokma'/'both' rejimi; server: services/courierAvailability.js).
+ * Yo'q bo'lsa yangi buyurtmalar restoranning o'z narxida keladi va ularni restoran o'zi yetkazadi.
+ */
+export function CourierNowBanner({ cfg }) {
+  const now = cfg?.courierNow;
+  if (!now) return null;
+  if (now.available) {
+    const names = (now.couriers || []).slice(0, 3).join(', ');
+    return (
+      <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-[13px] text-green-900" data-testid="courier-now" data-available="true">
+        <span className="mt-1 h-2 w-2 flex-none rounded-full bg-green-500" />
+        <span><b>LokmaGo kuryeri smenada{names ? `: ${names}` : ''}</b> — yangi buyurtmalarni kuryer olib ketadi.</span>
+      </div>
+    );
+  }
+  return (
+    <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-900" data-testid="courier-now" data-available="false">
+      <i className="ti ti-motorbike mt-0.5 text-base" />
+      <span><b>Hozir LokmaGo kuryeri smenada yo‘q</b> — yangi buyurtmalarni o‘zingiz, o‘z yetkazish narxingizda yetkazasiz. Yetkazish puli sizga.</span>
+    </div>
+  );
+}
+
 export function OrderCard({ order: o, flash, busy, onAdvance, onCancel, onDispatch, onRefuse, courierMode, onReload }) {
   // LokmaGo kuryeri yetkazadi: «Kuryerga yuborish» va «Yo'lda» restoranda YO'Q — kuryer taomni olganda o'zi belgilaydi
   const lokmaDelivers = o.fulfillment === 'delivery' && o.courierParty === 'lokma';

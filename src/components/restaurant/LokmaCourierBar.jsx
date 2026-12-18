@@ -14,12 +14,14 @@ export function LokmaCourierBar({ order: o, courierMode, onChanged }) {
   const [err, setErr] = useState('');
   if (o.fulfillment !== 'delivery' || ['delivered', 'cancelled'].includes(o.status)) return null;
 
-  // Bepul yetkazish chegarasidan oshgan buyurtma: LokmaGo kuryeri KELMAYDI — restoran o'zi yetkazadi (server: selfDeliveryByThreshold)
+  // Restoran o'zi yetkazadi: bepul yetkazish chegarasidan oshdi (selfDeliveryReason 'threshold') yoki kuryer smenada yo'q edi ('no_courier')
   if (o.selfDelivery) {
     return (
       <div className="mt-2 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] font-semibold text-amber-900" data-testid="self-delivery-notice">
         <i className="ti ti-motorbike mt-0.5 text-base" />
-        <span>Bu buyurtmani o‘zingiz yetkazib bering <span className="font-normal">— mijozga yetkazish tekin (bepul yetkazish chegarasidan oshdi), LokmaGo kuryeri kelmaydi.</span></span>
+        {o.selfDeliveryReason === 'no_courier'
+          ? <span>Bu buyurtmani o‘zingiz yetkazib bering <span className="font-normal">— buyurtma paytida LokmaGo kuryeri smenada yo‘q edi. Yetkazish o‘z narxingizda, puli sizga.</span></span>
+          : <span>Bu buyurtmani o‘zingiz yetkazib bering <span className="font-normal">— mijozga yetkazish tekin (bepul yetkazish chegarasidan oshdi), LokmaGo kuryeri kelmaydi.</span></span>}
       </div>
     );
   }
