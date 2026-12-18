@@ -130,14 +130,17 @@ async function handleResponse(res) {
   }
   if (!res.ok) {
     let msg = `Xato: ${res.status}`;
+    let data = null;
     try {
       const j = await res.json();
+      data = j;
       if (j.error) msg = j.error;
     } catch {
       // ignore
     }
     // `status` — chaqiruvchi endpoint yo'qligini (404, eski server) aniqlab, zaxira yo'lga o'tishi uchun. Matn o'zgarmagan.
-    throw Object.assign(new Error(msg), { status: res.status });
+    // `data` — server javob tanasi (masalan Moliya qulfi: code, attemptsLeft, retryAfterSec).
+    throw Object.assign(new Error(msg), { status: res.status, data });
   }
   return res.json();
 }
