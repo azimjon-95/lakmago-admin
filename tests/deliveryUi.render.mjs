@@ -120,7 +120,10 @@ try {
 
   // ── Kuryerlar bo'limi: qarz/balans/kassa yo'q, faqat yetkazishlar va yetkazish pullari ──
   const cap = fs.readFileSync('src/pages/admin/CourierAccountsPage.jsx', 'utf8');
-  check('kuryerlar bo‘limida qarz/qo‘lidagi naqd/kassa yo‘q', !/LokmaGo qarzi|Qo‘lidagi naqd|qo‘lida naqd|balanceSom|LedgerSheet|>Kassa</.test(cap));
+  check('kuryer kartasida qarz/qo‘lidagi naqd/balans yo‘q (pul hisobi faqat «Kassa» oynasida)', !/LokmaGo qarzi|Qo‘lidagi naqd|qo‘lida naqd|balanceSom/.test(cap));
+  check('kuryer kartasida «Kassa» tugmasi bor (yetkazish puli va kuryer haqi alohida)', cap.includes('>Kassa<'));
+  const srcPage = fs0.readFileSync('src/pages/admin/CourierAccountsPage.jsx', 'utf8');
+  check('Kassa oynasi ikki ALOHIDA hisob ko‘rsatadi: topshirishi kerak va to‘lanishi kerak', srcPage.includes('cashOnHandSom') && srcPage.includes('earningDueSom') && srcPage.includes('LokmaGo’ga topshirishi kerak') && srcPage.includes('to‘lanishi kerak'));
   check('kuryerlar bo‘limida naqd — kuryerda, karta — LokmaGo’da', cap.includes('Naqd — kuryerda') && cap.includes('Karta — LokmaGo’da') && cap.includes('getCourierDeliveryStats'));
   check('eski /couriers manzili yangi sahifaga yo‘naltiriladi', /path="\/couriers" element=\{<Navigate to="\/courier-accounts"/.test(fs.readFileSync('src/App.jsx', 'utf8')));
 } finally {
