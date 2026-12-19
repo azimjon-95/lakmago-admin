@@ -317,13 +317,13 @@ export function RestaurantProfilePage() {
             />
           </Field>
 
-          {priceLocked ? (
-            <div className="rounded-xl bg-brand-50 border border-brand-200 p-3 text-xs leading-relaxed text-brand-800" data-testid="delivery-price-locked">
-              <div className="font-semibold mb-1">Yetkazish narxini LokmaGo belgilaydi</div>
-              Buyurtmani LokmaGo kuryeri yetkazadi, narx masofaga qarab hamma restoranga bir xil hisoblanadi — uni bu yerda o‘zgartirib bo‘lmaydi.
-              Sizda faqat «bepul yetkazish chegarasi» qoladi (pastda): buyurtma shu summadan oshsa, mijozdan yetkazish olinmaydi va <b>buyurtmani o‘zingiz yetkazib berasiz</b>.
+          {priceLocked && (
+            <div className="rounded-xl bg-brand-50 border border-brand-200 p-3 text-xs leading-relaxed text-brand-800" data-testid="delivery-price-note">
+              <div className="font-semibold mb-1">Ikki xil narx ishlaydi</div>
+              LokmaGo kuryeri <b>ishda bo‘lganda</b> yetkazish narxini LokmaGo tarifi belgilaydi. Kuryer ishda bo‘lmasa (smena tugagan) —
+              mijozga <b>quyida belgilagan o‘z narxingiz</b> ko‘rinadi va buyurtmani o‘zingiz yetkazasiz. Narx o‘zgarishi mijozlarda darhol yangilanadi.
             </div>
-          ) : (
+          )}
           <>
           {/*
             Narx rejimi. Restoran o'ziga qulayini tanlaydi:
@@ -390,9 +390,8 @@ export function RestaurantProfilePage() {
           )}
 
           </>
-          )}
 
-          <Field label="Bepul yetkazish chegarasi" hint={priceLocked ? 'Shu summadan oshsa yetkazish tekin — buyurtmani o‘zingiz yetkazasiz (LokmaGo kuryeri kelmaydi)' : 'Shu summadan boshlab bepul'}>
+          <Field label="Bepul yetkazish chegarasi" hint="Shu summadan boshlab yetkazish bepul">
             <MoneyInput
               value={form.freeDeliveryThreshold}
               onChange={(v) => set('freeDeliveryThreshold', v)}
@@ -404,7 +403,6 @@ export function RestaurantProfilePage() {
           </Field>
 
           {/* Mijoz nimani ko'rishini darhol ko'rsatamiz (narx LokmaGo belgilasa — ko'rsatilmaydi) */}
-          {!priceLocked && (
           <div className="text-xs bg-canvas rounded-lg p-3 leading-relaxed">
             <div className="font-medium text-ink mb-1">Mijoz nimani ko‘radi</div>
             <div className="text-muted">
@@ -451,7 +449,6 @@ export function RestaurantProfilePage() {
               )}
             </div>
           </div>
-          )}
           </div>
           )}
         </Section>

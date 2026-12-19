@@ -6,6 +6,7 @@ import { MapPicker } from '@/components/MapPicker';
 import { ImageUpload } from '@/components/ImageUpload';
 import { CoverImagesField } from '@/components/CoverImagesField';
 import { useTempValue } from '@/hooks/useTempFlag';
+import { perKmFee, fmtSom, BASE_PRICE_MAX } from '@/lib/deliveryFee';
 import { RestaurantPayoutSection } from './RestaurantPayoutSection';
 import { RestaurantDeliverySection } from './RestaurantDeliverySection';
 import { RestaurantFiscalSection } from './RestaurantFiscalSection';
@@ -55,6 +56,11 @@ export function RestaurantSettingsPage() {
             minOrderAmount: r.minOrderAmount ?? null,
             deliveryFee: r.deliveryFee ?? null,
             freeDeliveryThreshold: r.freeDeliveryThreshold ?? null,
+            // Restoranning O'Z yetkazish narxi (kuryer smenada bo'lmaganda ishlaydi) — restoran paneli bilan bir xil maydonlar
+            pricingMode: r.delivery?.pricingMode === 'perKm' ? 'perKm' : 'flat',
+            freeKm: r.delivery?.freeKm ?? 1,
+            basePrice: r.delivery?.basePrice ?? 0,
+            perKm: r.delivery?.perKm ?? null,
             reservationEnabled: r.reservationEnabled ?? false,
             reservationNote: r.reservationNote || '',
             // Xizmat turlari — yetkazish/olib ketish yoqilganmi
@@ -79,8 +85,14 @@ export function RestaurantSettingsPage() {
   const save = async () => {
     setSaving(true); setMsg(null);
     try {
-      const { name, ...rest } = form;
-      const payload = { ...rest, images: rest.imageUrl ? [rest.imageUrl] : [] };
+      const { name, pricingMode, freeKm, basePrice, perKm, ...rest } = form;
+      if (Number(basePrice) > BASE_PRICE_MAX) throw new Error(`Boshlang‘ich narx ${fmtSom(BASE_PRICE_MAX)} so‘mdan oshmasligi kerak`);
+      const payload = {
+        ...rest,
+        images: rest.imageUrl ? [rest.imageUrl] : [],
+        delivery: { pricingMode: pricingMode === 'perKm' ? 'perKm' : 'flat', freeKm: Number(freeKm) || 0, basePrice: Number(basePrice) || 0, perKm: Number(perKm) || 0 },
+      };
+      for (const k of ['deliveryFee', 'freeDeliveryThreshold', 'minOrderAmount']) if (payload[k] == null || payload[k] === '') payload[k] = 0;
       await adminApi.updateRestaurant(id, payload);
 
       /*
@@ -185,15 +197,31 @@ export function RestaurantSettingsPage() {
               money
               hint="Shu summadan kam bo'lsa buyurtma berilmaydi"
             />
-            <NumField
-              label="Yetkazish narxi"
-              value={form.deliveryFee}
-              onChange={(v) => set('deliveryFee', v)}
-              money
-              hint={['lokma', 'both'].includes(restaurant?.courierMode)
-                ? 'Bu restoranda ishlatilmaydi — narx LokmaGo tarifidan (Kuryerlar → Sozlamalar)'
-                : "Bo'sh yoki 0 = doim bepul"}
-            />
+            <div>
+              <label className="block text-sm font-medium text-ink mb-1.5">Restoranning o‘z yetkazish narxi</label>
+              {['lokma', 'both'].includes(restaurant?.courierMode) && (
+                <p className="text-[11px] text-muted mb-2">
+                  LokmaGo kuryeri ishda bo‘lsa narx LokmaGo tarifidan (Kuryerlar → Sozlamalar); kuryer ishda bo‘lmasa shu narx mijozga ko‘rinadi.
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {[['flat', 'Qat‘iy narx'], ['perKm', 'Kilometrga qarab']].map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => set('pricingMode', k)}
+                    className={`py-2.5 rounded-xl text-sm border transition ${form.pricingMode === k ? 'border-brand-400 bg-brand-50 text-brand-600 font-medium' : 'border-line text-muted'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {form.pricingMode === 'perKm' ? (
+                <div className="grid grid-cols-3 gap-3">
+                  <NumField label="1-qism masofa" value={form.freeKm} onChange={(v) => set('freeKm', v)} suffix="km" placeholder="1" />
+                  <NumField label="Shu masofa narxi" value={form.basePrice} onChange={(v) => set('basePrice', v)} money hint="0 = bepul" />
+                  <NumField label="Keyin har km" value={form.perKm} onChange={(v) => set('perKm', v)} money hint="qo‘shiladi" />
+                </div>
+              ) : (
+                <NumField label="Yetkazish narxi" value={form.deliveryFee} onChange={(v) => set('deliveryFee', v)} money hint="Bo'sh yoki 0 = doim bepul" />
+              )}
+            </div>
             <NumField
               label="Bepul yetkazish chegarasi"
               value={form.freeDeliveryThreshold}
@@ -206,7 +234,7 @@ export function RestaurantSettingsPage() {
           </div>
 
           {/* Mijoz nimani ko'rishini tushuntiramiz */}
-          {(form.minOrderAmount > 0 || form.deliveryFee > 0) && (
+          {(form.minOrderAmount > 0 || form.deliveryFee > 0 || form.pricingMode === 'perKm') && (
             <div className="mt-4 text-xs text-muted bg-canvas rounded-lg p-3 leading-relaxed">
               <div className="font-medium text-ink mb-1">Mijozga shunday ishlaydi:</div>
               {form.minOrderAmount > 0 && (
@@ -215,7 +243,13 @@ export function RestaurantSettingsPage() {
                   buyurtma tugmasi bloklanadi
                 </div>
               )}
-              {form.deliveryFee > 0 ? (
+              {form.pricingMode === 'perKm' ? (
+                <>
+                  <div>• {Number(form.freeKm) || 0} km gacha {Number(form.basePrice) > 0 ? `${fmtSom(form.basePrice)} so'm` : 'bepul'}, keyin har km uchun +{fmtSom(form.perKm)} so'm</div>
+                  <div className="opacity-80">• Masalan 3 km: {perKmFee(3, form) ? `${fmtSom(perKmFee(3, form))} so'm` : 'bepul'}</div>
+                  {form.freeDeliveryThreshold > 0 && <div>• {form.freeDeliveryThreshold.toLocaleString('ru-RU')} so'mdan oshsa yetkazish bepul</div>}
+                </>
+              ) : form.deliveryFee > 0 ? (
                 <>
                   <div>
                     • Yetkazish {form.deliveryFee.toLocaleString('ru-RU')} so'm
