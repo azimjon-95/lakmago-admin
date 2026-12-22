@@ -135,8 +135,16 @@ async function rawApiFetch(path, options = {}) {
   }
 }
 
+// Xavfsizlik qatlamining 401 javoblari tokenga aloqasiz — sessiyani o'chirmaymiz (ilova ham shunday qiladi)
+const NOT_A_SESSION_END = new Set(['CLIENT_PROOF_REQUIRED', 'SIGNATURE_STALE', 'SIGNATURE_INVALID']);
+
 async function handleResponse(res) {
   if (res.status === 401) {
+    let body = null;
+    try { body = await res.clone().json(); } catch { /* */ }
+    if (body && NOT_A_SESSION_END.has(body.code)) {
+      throw new Error(body.error || 'Sahifani yangilab, qayta urinib ko‘ring.');
+    }
     clearToken();
     throw new Error('Sessiya tugadi. Qaytadan kiring.');
   }
