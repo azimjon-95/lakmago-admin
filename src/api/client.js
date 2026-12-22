@@ -29,6 +29,8 @@ export function clearToken() {
  * parallel chaqiruvlar uni kutadi). Refresh token yo'q (eski login) — avvalgidek "Sessiya tugadi".
  */
 let refreshing = null;
+// Oxirgi yangilash tarmoq/server xatosi tufayli bajarilmadimi? (sessiya TUGAGAN emas — chiqarib yubormaymiz)
+let refreshOffline = false;
 
 function tokenExpMs(t) {
   try {
@@ -48,14 +50,20 @@ export function refreshPanelSession() {
           headers: { 'Content-Type': 'application/json', 'X-Lokma-Client': 'admin' },
           body: JSON.stringify({ refreshToken: rt }),
         });
+        refreshOffline = false;
         if (res.status === 404) return false;            // eski server — refresh yo'q
-        if (!res.ok) { if (res.status === 401) clearToken(); return false; }
+        if (!res.ok) {
+          if (res.status === 401) clearToken();
+          else refreshOffline = true;                    // 5xx/429 — vaqtincha, sessiya saqlanadi
+          return false;
+        }
         const j = await res.json();
         if (!j.token) return false;
         setToken(j.token);
         setRefreshToken(j.refreshToken || '');
         return true;
       } catch {
+        refreshOffline = true;
         return false;   // tarmoq — tokenlar saqlanadi, keyingi urinishda qayta
       } finally {
         refreshing = null;
@@ -92,6 +100,10 @@ export async function apiFetch(path, options = {}) {
   let res = await rawApiFetch(path, options);
   if (res.status === 401 && !NO_REFRESH(path) && getRefreshToken()) {
     if (await refreshPanelSession()) res = await rawApiFetch(path, options);
+    else if (refreshOffline && getRefreshToken()) {
+      // Tarmoq uzilishi sessiyani o'chirmasin: foydalanuvchi login oynasiga tashlanmaydi, so'rov keyin qaytariladi
+      throw new Error('Serverga ulanib bo‘lmadi. Internetni tekshiring yoki birozdan so‘ng qayta urinib ko‘ring.');
+    }
   }
   return handleResponse(res);
 }
