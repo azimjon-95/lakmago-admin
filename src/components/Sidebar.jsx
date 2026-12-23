@@ -51,6 +51,8 @@ const adminNav = [
   { group: "Operatsiyalar", to: "/bot", icon: "ti-brand-telegram", label: "Restoran botlari", page: "bot", adminOnly: true },
   // Restoran Android ilovasi (LGO Business): APK versiyalari, kim yuklab oldi / o'rnatdi
   { group: "Operatsiyalar", to: "/restaurant-app", icon: "ti-brand-android", label: "Restoran ilovasi", page: "bot", adminOnly: true },
+  // Restoran + kuryer ilovasi (Google Play): yangi versiya e'loni, push, kim yangiladi
+  { group: "Operatsiyalar", to: "/staff-app-versions", icon: "ti-refresh-dot", label: "Ilova versiyalari", page: "bot", adminOnly: true },
   { group: "Operatsiyalar", to: "/groups", icon: "ti-send", label: "Guruhlar", page: "groups" },
   { group: "Operatsiyalar", to: "/support", icon: "ti-message-circle", label: "Xabarlar", page: "notifications" },
 

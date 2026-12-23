@@ -487,6 +487,11 @@ export const adminApi = {
   createAppRelease: (body) => apiFetch('/admin/app-releases', { method: 'POST', body: JSON.stringify(body) }),
   setAppReleaseActive: (id, active) => apiFetch(`/admin/app-releases/${id}`, { method: 'PATCH', body: JSON.stringify({ active }) }),
   notifyAppRelease: (id, audience) => apiFetch(`/admin/app-releases/${id}/notify`, { method: 'POST', body: JSON.stringify({ audience }) }),
+  // Restoran + kuryer ilovasi (Google Play): yangi versiya e'loni, push, kim yangiladi
+  getStaffReleases: () => apiFetch('/admin/staff-app/releases'),
+  createStaffRelease: (body) => apiFetch('/admin/staff-app/releases', { method: 'POST', body: JSON.stringify(body) }),
+  getStaffReleaseStatus: (id, role = 'all') => apiFetch(`/admin/staff-app/releases/${id}/status?role=${role}`),
+  notifyStaffRelease: (id, body) => apiFetch(`/admin/staff-app/releases/${id}/notify`, { method: 'POST', body: JSON.stringify(body) }),
   updateAppConfig: (d) => apiFetch('/admin/app-config', { method: 'PATCH', body: JSON.stringify(d) }),
   getAppVersions: () => apiFetch('/admin/app-versions'),
   // Ilova ikonkasi (bayram / fasl): katalog, fasllar, rejim, "Yuborish"
