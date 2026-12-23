@@ -221,3 +221,32 @@ button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
 .pm-std-cta:focus-visible, .pm-std-later:focus-visible, .pm-std-item:focus-visible { outline: 3px solid #4C8DFF; outline-offset: 2px; }
 .pm-t-standard .pm-close { background: rgba(0, 0, 0, 0.22); color: #fff; }
 .pm-t-standard.pm-preview .pm-std-cta, .pm-t-standard.pm-preview .pm-std-later, .pm-t-standard.pm-preview .pm-std-item { pointer-events: none; }
+
+/* ═══ RASM + MATN + TUGMA (template=media) ═══
+ * Tepada rasm, pastda oq blok: sarlavha (qalin, markazda), qisqa matn (kulrang), 1–2 tugma.
+ * Ikki tugma YONMA-YON: bir xil balandlik, shrift, burchak; birinchisi — brend to'q sariq, ikkinchisi — yumshoq kulrang.
+ * Barcha o'lchamlar karta eniga (cqw) nisbatan; matn uzun bo'lsa pastga o'raladi, tugma nomi kesilmaydi (2 qatorgacha). */
+.pm-t-media { aspect-ratio: auto; display: flex; flex-direction: column; background: #fff; border-radius: 7cqw; }
+.pm-md-pic { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #EFE9E2; overflow: hidden; flex: none; }
+.pm-md-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.pm-md-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a8f84; font: 700 clamp(10px, 4cqw, 15px)/1 'Inter', system-ui, sans-serif; }
+.pm-md-body { padding: 5.5cqw 5.5cqw 5.5cqw; text-align: center; background: #fff; }
+.pm-md-title { margin: 0; color: #151515; font: 900 clamp(14px, 6.6cqw, 28px)/1.12 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.pm-md-title .pm-acc { color: #E5560E; }
+.pm-md-text { margin: 2.4cqw auto 0; max-width: 40ch; color: #6B6F76; font: 500 clamp(10.5px, 4cqw, 16px)/1.38 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.pm-md-btns { display: flex; gap: 2.6cqw; margin-top: 5cqw; }
+.pm-md-btn {
+  flex: 1 1 0; min-width: 0; min-height: 13cqw; margin: 0; padding: 1.6cqw 3.2cqw; border: 0; border-radius: 4.4cqw; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font: 800 clamp(11px, 4.5cqw, 17px)/1.15 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
+  -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, filter 0.15s ease;
+}
+.pm-md-btn > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
+.pm-md-btn--primary { color: #fff; background: linear-gradient(180deg, #FF8A3D 0%, var(--pm-orange) 55%, #E5560E 100%); box-shadow: 0 6px 16px -6px rgba(242, 102, 26, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.pm-md-btn--soft { color: #151515; background: #F0F1F3; }
+.pm-md-btn:active { transform: scale(0.97); filter: brightness(0.95); }
+.pm-md-btn:focus-visible { outline: 3px solid #4C8DFF; outline-offset: 2px; }
+.pm-t-media .pm-close { background: rgba(255, 255, 255, 0.94); color: #151515; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.pm-t-media.pm-preview .pm-md-btn { pointer-events: none; }
+/* Juda tor karta (≤300px): ikki tugma ustma-ust, ikkalasi to'liq kenglikda — dizayn bir xil qoladi */
+@container (max-width: 300px) { .pm-md-btns[data-n='2'] { flex-direction: column; } }

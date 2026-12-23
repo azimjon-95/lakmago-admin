@@ -13,6 +13,8 @@ import './PromoCard.css';
  *   image    — faqat rasm: matnsiz, ramkasiz, rasm oynani chetdan-chetgacha qoplaydi; pastda 0–2 ta tugma (nom + havola)
  *   coupon   — to'q sariq kupon: teshikli chet, uzib olinadigan pastki qism
  *   sunburst — to'q sariq nurlar, oq sarlavha, urg'u qora stikerda
+ *   media    — Yandex Eda uslubidagi: tepada rasm (chetdan-chetgacha), X; pastda oq blok: sarlavha, qisqa matn va 1–2 ta tugma
+ *              (ikkita bo'lsa yonma-yon, bir xil balandlik/shrift/burchak; birinchisi asosiy, ikkinchisi yumshoq)
  *   standard — STANDART modal (update / promo / features / announcement): logo, X, sarlavha, ixtiyoriy rasm, qisqa matn,
  *              ko'pi bilan 3 qator, asosiy tugma + "Keyinroq". Balandligi mazmuniga qarab (qolgan shablonlar kabi 2:3 emas)
  * NUSXA: asl fayl lakmago-client/src/components/PromoModals/PromoCard.jsx — o'zgartirsangiz IKKALASINI yangilang.
@@ -74,7 +76,7 @@ function Fit({ as: Tag = 'div', className, ratio, min, maxLines = 0, children, d
   return <Tag ref={ref} className={className}>{children}</Tag>;
 }
 
-export const PROMO_TEMPLATES = ['brush', 'coupon', 'sunburst', 'image', 'standard'];
+export const PROMO_TEMPLATES = ['brush', 'coupon', 'sunburst', 'image', 'standard', 'media'];
 
 export function PromoCard({ promo, onClose, onAction, onButton, preview = false, laterLabel = 'Keyinroq' }) {
   // Kupon kesimlari karta eniga nisbatan (kichik ko'rinishda ham to'g'ri)
@@ -94,14 +96,43 @@ export function PromoCard({ promo, onClose, onAction, onButton, preview = false,
   const img = promoImg(promo?.imageUrl || '');
   const clickable = Boolean(promo?.link) && !preview;
   const Footer = clickable ? 'button' : 'div';
-  // Tugmalar faqat "Faqat rasm" shablonida (server ham shunday saqlaydi)
-  const buttons = t === 'image' ? (promo?.buttons || []).filter((b) => b?.label).slice(0, 2) : [];
+  // Tugmalar faqat "Faqat rasm" va "Rasm + matn + tugma" shablonlarida (server ham shunday saqlaydi)
+  const buttons = (t === 'image' || t === 'media') ? (promo?.buttons || []).filter((b) => b?.label).slice(0, 2) : [];
 
   const closeBtn = onClose && (
     <button type="button" className="pm-close" onClick={onClose} aria-label="Yopish">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
     </button>
   );
+
+  /* Rasm + matn + tugma: tepada rasm, pastda sarlavha, matn va 1–2 tugma (bir xil dizayn) */
+  if (t === 'media') {
+    const cta = String(footer || promo?.actionLabel || '').replace(/\*/g, '').trim();
+    // Tugma kiritilmagan, lekin havola bor — bitta asosiy tugma (footer yoki "Ko'rish")
+    const list = buttons.length ? buttons : (clickable ? [{ label: cta || 'Ko‘rish', fallback: true }] : []);
+    return (
+      <div ref={cardRef} className={`pm-card pm-t-media${preview ? ' pm-preview' : ''}`} role="document">
+        <div className="pm-md-pic">
+          {img ? <img src={img} alt="" draggable="false" /> : <span className="pm-md-empty" aria-hidden="true">Rasm yuklang</span>}
+        </div>
+        {closeBtn}
+        <div className="pm-md-body">
+          {title && <h2 className="pm-md-title">{renderMarked(title)}</h2>}
+          {promo?.body && <p className="pm-md-text">{promo.body}</p>}
+          {list.length > 0 && (
+            <div className="pm-md-btns" data-n={list.length}>
+              {list.map((b, i) => (
+                <button key={`${i}-${b.label}`} type="button" className={`pm-md-btn ${i === 0 ? 'pm-md-btn--primary' : 'pm-md-btn--soft'}`}
+                  tabIndex={preview ? -1 : 0} onClick={preview ? undefined : (b.fallback ? onAction : () => onButton?.(i, b))}>
+                  <span>{b.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   /* Standart modal: logo + X, sarlavha, ixtiyoriy rasm, matn, ≤3 qator, asosiy tugma, "Keyinroq" (dizayn: standart modal oynalar) */
   if (t === 'standard') {

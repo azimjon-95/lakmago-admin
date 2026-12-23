@@ -20,6 +20,7 @@ const TEMPLATES = [
   ['sunburst', 'Nurlar', "To'q sariq nurlar, oq sarlavha"],
   ['image', 'Faqat rasm', "Matnsiz: rasm butun oynani chetdan-chetgacha qoplaydi"],
   ['standard', 'Standart', "Logo, sarlavha, matn, 3 tagacha qator, tugma va «Keyinroq»"],
+  ['media', 'Rasm + matn', "Tepada rasm; pastda sarlavha, matn va 1–2 ta tugma (yonma-yon)"],
 ];
 const INSTALL = '__install_app__';
 const LINKS = [['', 'Faqat yopiladi'], ['/', 'Bosh sahifa'], ['/market', 'Market'], [INSTALL, 'Ilovani yuklab olish (App Store / Google Play)'], ['custom', 'Boshqa havola']];
@@ -264,6 +265,8 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
   const compact = f.format === 'floating' || f.format === 'inline';
 
   const imageOnly = f.template === 'image';
+  const mediaT = f.template === 'media';           // rasm + matn + tugma
+  const hasBtns = imageOnly || mediaT;              // tugmalar ruxsat etilgan shablonlar (server: BUTTON_TEMPLATES)
   const titleLen = visibleLen(f.title);
   const footerLen = visibleLen(f.footer);
   const canActivate = f.active || initial.active || activeCount < MAX_ACTIVE;
@@ -272,7 +275,7 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
   const linkBad = linkMode === 'custom' && !LINK_RE.test(f.link);
 
   // Pastdagi tugmalar ("Faqat rasm"): 0–2 ta, har birida nom va havola
-  const buttons = imageOnly ? (f.buttons || []) : [];
+  const buttons = hasBtns ? (f.buttons || []) : [];
   const setBtn = (i, k, v) => setF((s) => ({ ...s, buttons: (s.buttons || []).map((b, j) => (j === i ? { ...b, [k]: v } : b)) }));
   const addBtn = () => setF((s) => ((s.buttons || []).length >= BTN.max ? s : { ...s, buttons: [...(s.buttons || []), { label: '', link: '' }] }));
   const delBtn = (i) => setF((s) => ({ ...s, buttons: (s.buttons || []).filter((_, j) => j !== i) }));
@@ -291,7 +294,7 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
 
   // Har qadam uchun nima yetishmayapti (foydalanuvchiga tushunarli matn)
   const problems = {
-    design: imageOnly && !f.imageUrl ? '“Faqat rasm” uchun rasm yuklang' : null,
+    design: hasBtns && !f.imageUrl ? (mediaT ? '“Rasm + matn” uchun rasm yuklang' : '“Faqat rasm” uchun rasm yuklang') : null,
     setupAudience: install && f.audience === 'app' ? '“Ilovani yuklab olish” ilova foydalanuvchilariga ko‘rsatilmaydi — auditoriyani o‘zgartiring' : null,
     text: !imageOnly && titleLen < 3 ? 'Sarlavhani yozing (kamida 3 belgi)'
       : titleLen > LIMIT.title ? `Sarlavha ${LIMIT.title} belgidan oshmasin`
@@ -325,7 +328,7 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
     if (firstBad >= 0) { go(firstBad); setErr(problems[STEPS[firstBad][0]]); return; }
     setBusy(true); setErr(null);
     const body = {
-      ...pick(f), link, cta: install ? 'install_app' : 'link', active: Boolean(f.active), buttons: imageOnly ? readyButtons : [],
+      ...pick(f), link, cta: install ? 'install_app' : 'link', active: Boolean(f.active), buttons: hasBtns ? readyButtons : [],
       startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null,
       endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : null,
     };
@@ -403,7 +406,7 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
 
                 <fieldset className="min-w-0">
                   <legend className="mb-2 text-sm font-semibold text-ink">1. Dizaynni tanlang</legend>
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 sm:gap-2.5">
                     {TEMPLATES.map(([k, l, d]) => (
                       <button key={k} type="button" onClick={() => set('template')(k)} aria-pressed={f.template === k}
                         className={`min-w-0 rounded-2xl border p-1.5 text-left transition active:scale-[0.98] sm:p-2 ${f.template === k ? 'border-brand-400 bg-brand-400/10 ring-2 ring-brand-400/50' : 'border-line'}`}>
@@ -417,15 +420,15 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
 
                 <div className="min-w-0">
                   <ImageUpload
-                    key={imageOnly ? 'cover' : 'art'}
+                    key={imageOnly ? 'cover' : mediaT ? 'media' : 'art'}
                     value={f.imageUrl}
                     onChange={set('imageUrl')}
                     folder="banners"
-                    label={imageOnly ? 'Rasm — butun oynani qoplaydi' : 'Rasm (shaffof PNG eng chiroyli chiqadi)'}
-                    aspect={imageOnly ? '2/3' : '1/1'}
+                    label={imageOnly ? 'Rasm — butun oynani qoplaydi' : mediaT ? 'Rasm — oynaning yuqori qismi' : 'Rasm (shaffof PNG eng chiroyli chiqadi)'}
+                    aspect={imageOnly ? '2/3' : mediaT ? '4/3' : '1/1'}
                   />
                   <p className="mt-1.5 text-[11px] leading-snug text-muted">
-                    {imageOnly ? 'Tavsiya: 2:3 nisbat (masalan 1080×1620). Boshqacha bo‘lsa chetlari kesiladi. Matn va ramka ko‘rsatilmaydi — yozuvlarni rasmning o‘ziga joylang.' : 'Rasm bo‘sh bo‘lsa, idish belgisi ko‘rinadi.'}
+                    {mediaT ? 'Tavsiya: 4:3 nisbat (masalan 1200×900). Rasm oynaning yuqorisini chetdan-chetgacha to‘ldiradi; boshqacha bo‘lsa chetlari kesiladi.' : imageOnly ? 'Tavsiya: 2:3 nisbat (masalan 1080×1620). Boshqacha bo‘lsa chetlari kesiladi. Matn va ramka ko‘rsatilmaydi — yozuvlarni rasmning o‘ziga joylang.' : 'Rasm bo‘sh bo‘lsa, idish belgisi ko‘rinadi.'}
                   </p>
                 </div>
               </div>
@@ -457,7 +460,7 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                       <input className={FIELD} value={f.footer} onChange={(e) => set('footer')(e.target.value)} placeholder="*LokmaGo* bilan buyurtma qiling — sovg‘a oling!" />
                     </label>
 
-                    {f.template === 'standard' && (
+                    {(f.template === 'standard' || mediaT) && (
                       <>
                         <label className="block min-w-0">
                           <span className="mb-1.5 flex items-center justify-between gap-2 text-sm font-semibold text-ink">
@@ -466,7 +469,7 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                           </span>
                           <textarea rows={2} className={`${FIELD} resize-none`} value={f.body || ''} onChange={(e) => set('body')(e.target.value)} placeholder="Chegirma barcha restoranlarda amal qiladi." />
                         </label>
-                        <div className="block min-w-0">
+                        {!mediaT && <div className="block min-w-0">
                           <span className="mb-1.5 block text-sm font-semibold text-ink">Qatorlar <span className="font-normal text-muted">(ixtiyoriy, 3 tagacha — «Yangi imkoniyatlar» uchun)</span></span>
                           <div className="space-y-2">
                             {[0, 1, 2].map((i) => (
@@ -475,14 +478,14 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                             ))}
                           </div>
                           <span className="mt-1.5 block text-xs leading-snug text-muted">Pastki yozuv — asosiy tugma nomi (masalan «Buyurtma berish»). «Keyinroq» tugmasi o‘zi qo‘shiladi.</span>
-                        </div>
+                        </div>}
                       </>
                     )}
                   </>
                 )}
 
                 <label className="block min-w-0">
-                  <span className="mb-1.5 block text-sm font-semibold text-ink">{imageOnly ? 'Rasm bosilganda nima bo‘lsin?' : 'Pastki yozuv bosilganda nima bo‘lsin?'}</span>
+                  <span className="mb-1.5 block text-sm font-semibold text-ink">{imageOnly ? 'Rasm bosilganda nima bo‘lsin?' : mediaT ? 'Tugma qo‘shilmasa — asosiy tugma nimaga olib borsin?' : 'Pastki yozuv bosilganda nima bo‘lsin?'}</span>
                   <select className={FIELD} value={linkMode} onChange={(e) => {
                     const v = e.target.value;
                     setLinkMode(v);
@@ -502,10 +505,10 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                   )}
                 </label>
 
-                {imageOnly && (
+                {hasBtns && (
                   <fieldset className="min-w-0 space-y-3" data-testid="promo-buttons">
                     <legend className="mb-1 text-sm font-semibold text-ink">Pastdagi tugmalar <span className="font-normal text-muted">(ixtiyoriy, 2 tagacha)</span></legend>
-                    <p className="text-[11px] leading-snug text-muted">Tugmalar rasmning pastki qismida chiqadi — shu joyga muhim yozuv joylamang. Har bir tugma bosilganda oyna yopilib, havola ochiladi.</p>
+                    <p className="text-[11px] leading-snug text-muted">{mediaT ? 'Tugmalar matn ostida chiqadi: bitta bo‘lsa — butun kenglikda, ikkita bo‘lsa — yonma-yon (bir xil dizaynda). Tugma bosilganda oyna yopilib, havola ochiladi.' : 'Tugmalar rasmning pastki qismida chiqadi — shu joyga muhim yozuv joylamang. Har bir tugma bosilganda oyna yopilib, havola ochiladi.'}</p>
                     {buttons.map((b, i) => {
                       const bad = (b.link || '').trim() && !LINK_RE.test((b.link || '').trim());
                       return (
