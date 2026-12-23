@@ -94,7 +94,7 @@ function Current({ release, summary, loaded }) {
 }
 
 function PublishCard({ current, defaultPlayUrl, onDone }) {
-  const [f, setF] = useState({ versionName: '', versionCode: '', playUrl: '', notes: '', mandatory: false, notify: 'outdated' });
+  const [f, setF] = useState({ versionName: '', versionCode: '', playUrl: '', apkUrl: '', notes: '', mandatory: false, notify: 'outdated' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { setF((p) => (p.playUrl ? p : { ...p, playUrl: current?.playUrl || defaultPlayUrl || '' })); }, [current, defaultPlayUrl]);
@@ -113,9 +113,9 @@ function PublishCard({ current, defaultPlayUrl, onDone }) {
     if (!ok) return;
     setBusy(true);
     try {
-      const r = await adminApi.createStaffRelease({ versionName: f.versionName.trim(), versionCode: Number(f.versionCode), playUrl: f.playUrl.trim(), notes: lines, mandatory: f.mandatory, notify: f.notify });
+      const r = await adminApi.createStaffRelease({ versionName: f.versionName.trim(), versionCode: Number(f.versionCode), playUrl: f.playUrl.trim(), apkUrl: f.apkUrl.trim(), notes: lines, mandatory: f.mandatory, notify: f.notify });
       notify(r.push ? `E‘lon qilindi. Push: ${r.push.sent}/${r.push.total} yetdi` : 'E‘lon qilindi', 'success');
-      setF((p) => ({ ...p, versionName: '', versionCode: '', notes: '', mandatory: false }));
+      setF((p) => ({ ...p, versionName: '', versionCode: '', apkUrl: '', notes: '', mandatory: false }));
       onDone(r.release?._id);
     } catch (er) { setError(er.message); } finally { setBusy(false); }
   };
@@ -133,6 +133,10 @@ function PublishCard({ current, defaultPlayUrl, onDone }) {
       </div>
       <label className="block text-[11px] text-muted">Google Play havolasi
         <input className="inp mt-1 !text-base sm:!text-sm" value={f.playUrl} onChange={set('playUrl')} required />
+      </label>
+      <label className="block text-[11px] text-muted">APK havolasi (ixtiyoriy — oynada «APK yuklab olish» tugmasi chiqadi)
+        <input className="inp mt-1 !text-base sm:!text-sm" placeholder="https://…/lgo-business-1.2.0.apk" value={f.apkUrl} onChange={set('apkUrl')} inputMode="url" />
+        <span className="mt-1 block text-[10px]">https bilan boshlanib .apk bilan tugashi kerak. APK Google Play&apos;dagi bilan bir xil kalitda imzolangan bo‘lsin, aks holda mavjud ilovaning ustiga o‘rnatilmaydi.</span>
       </label>
       <label className="block text-[11px] text-muted">Nimalar yangi (har qator — bitta band, ko‘pi bilan 8 ta)
         <textarea className="inp mt-1 min-h-[96px] !text-base sm:!text-sm" placeholder={'Hisobot yangilandi: naqd va karta alohida\nKirish 30 kunda bir marta so‘raladi'} value={f.notes} onChange={set('notes')} />
