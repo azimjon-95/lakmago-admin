@@ -25,3 +25,9 @@ test('forma: vaqt, davr, tarif va tekshiruvlar mavjud', () => {
   const src = rd('pages/admin/TaxiDeliveryPage.jsx');
   for (const s of ['type="time"', 'type="date"', 'months', 'basePrice', 'perKm', 'freeKm', 'minFee', 'maxFee', 'Yonish va o‘chish vaqti bir xil bo‘lmasin', 'ertasi kuni', 'yetkazish o‘chiq']) assert.ok(src.includes(s), s);
 });
+
+test('restoran paneli: taksi buyurtmasi «Taksi chaqiring» belgisi bilan', () => {
+  const s = rd('components/restaurant/LokmaCourierBar.jsx');
+  assert.ok(/if \(o\.viaTaxi\) \{[\s\S]*taxi-delivery-notice[\s\S]*Taksi chaqiring/.test(s));
+  assert.ok(s.indexOf('o.viaTaxi') < s.indexOf('o.selfDelivery'), 'taksi tekshiruvi selfDelivery’dan oldin');
+});

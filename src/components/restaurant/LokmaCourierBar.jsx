@@ -14,6 +14,16 @@ export function LokmaCourierBar({ order: o, courierMode, onChanged }) {
   const [err, setErr] = useState('');
   if (o.fulfillment !== 'delivery' || ['delivered', 'cancelled'].includes(o.status)) return null;
 
+  // TAKSI jadvali yonib turganda berilgan buyurtma (admin «Taksi yetkazish»): restoran taksi chaqiradi; LokmaGo kuryeri kelmaydi
+  if (o.viaTaxi) {
+    return (
+      <div className="mt-2 flex items-start gap-2 rounded-xl bg-yellow-50 px-3 py-2.5 text-[13px] font-semibold text-yellow-900" data-testid="taxi-delivery-notice">
+        <i className="ti ti-car mt-0.5 text-base" />
+        <span>Taksi chaqiring <span className="font-normal">— bu buyurtma taksi orqali yetkaziladi. Mijoz yetkazish pulini to‘lagan, puli sizga tushadi; LokmaGo kuryeri kelmaydi.</span></span>
+      </div>
+    );
+  }
+
   // Restoran o'zi yetkazadi: bepul yetkazish chegarasidan oshdi (selfDeliveryReason 'threshold') yoki kuryer smenada yo'q edi ('no_courier')
   if (o.selfDelivery) {
     return (
