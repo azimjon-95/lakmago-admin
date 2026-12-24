@@ -85,8 +85,20 @@ export function PromoCard({ promo, onClose, onAction, onButton, preview = false,
     const el = cardRef.current;
     if (!el) return undefined;
     const set = () => el.style.setProperty('--pm-notch', `${Math.max(4, Math.round(el.clientWidth * 0.044))}px`);
-    set();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
+    // cqw'ni bilmaydigan eski WebView (iOS 15, eski Android): 1% karta eni pikselda beriladi — o'lchamlar baribir to'g'ri
+    const noCq = !(typeof CSS !== 'undefined' && CSS.supports && CSS.supports('width', '1cqw'));
+    // cqw = konteynerning CONTENT eni (padding'siz) / 100; padding o'zi --cq'ga bog'liq bo'lgani uchun 3 aylanishda barqarorlashadi
+    const setCq = () => {
+      if (!noCq) return;
+      for (let i = 0; i < 3; i += 1) {
+        const cs = getComputedStyle(el);
+        const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+        el.style.setProperty('--cq', `${Math.max(1, w) / 100}px`);
+      }
+    };
+    const apply = () => { set(); setCq(); };
+    apply();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
     ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
@@ -112,7 +124,7 @@ export function PromoCard({ promo, onClose, onAction, onButton, preview = false,
     const list = buttons.length ? buttons : (clickable ? [{ label: cta || 'Ko‘rish', fallback: true }] : []);
     return (
       <div ref={cardRef} className={`pm-card pm-t-media${preview ? ' pm-preview' : ''}`} role="document">
-        <div className="pm-md-pic">
+        <div className={`pm-md-pic${img ? '' : ' pm-md-pic--empty'}`}>
           {img ? <img src={img} alt="" draggable="false" /> : <span className="pm-md-empty" aria-hidden="true">Rasm yuklang</span>}
         </div>
         {closeBtn}

@@ -11,6 +11,7 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   container-type: inline-size; /* cqw — kesim va naqshlar karta eniga nisbatan */
+  --cq: 1cqw; /* 1% karta eni. Eski WebView (iOS 15, Android<105) cqw'ni bilmaydi — PromoCard.jsx shunda --cq'ni pikselda beradi */
   border-radius: 28px;
   overflow: hidden;
   isolation: isolate;
@@ -65,7 +66,7 @@ button.pm-foot:active { transform: scale(0.98) rotate(var(--pm-tilt, 0deg)); }
 
 /* nuqtali (halftone) naqsh — chap va o'ng chetda */
 .pm-dots { position: absolute; top: 34%; width: 16%; height: 26%; z-index: 0; opacity: 0.55;
-  background-image: radial-gradient(currentColor 0.32cqw, transparent 0.38cqw); background-size: 2cqw 2cqw; }
+  background-image: radial-gradient(currentColor calc(0.32 * var(--cq)), transparent calc(0.38 * var(--cq))); background-size: calc(2 * var(--cq)) calc(2 * var(--cq)); }
 .pm-dots--l { left: 0; -webkit-mask-image: linear-gradient(90deg, #000, transparent); mask-image: linear-gradient(90deg, #000, transparent); }
 .pm-dots--r { right: 0; -webkit-mask-image: linear-gradient(270deg, #000, transparent); mask-image: linear-gradient(270deg, #000, transparent); }
 
@@ -90,7 +91,7 @@ button.pm-foot:active { transform: scale(0.98) rotate(var(--pm-tilt, 0deg)); }
   --pm-tilt: -0.4deg;
   /* ramkadagi lenta o'rnidan ~3px katta — chetida oq halqa qolmasin */
   left: 10.2%; width: 79.4%; right: auto; top: 83.4%; height: 16.2%; bottom: auto;
-  padding: 0 5% 2.6%; border-radius: 3.6cqw;
+  padding: 0 5% 2.6%; border-radius: calc(3.6 * var(--cq));
   background: var(--pm-black); color: #fff; transform: rotate(var(--pm-tilt));
 }
 .pm-t-brush .pm-footbox { height: 78%; }
@@ -105,7 +106,7 @@ button.pm-foot:active { transform: scale(0.98) rotate(var(--pm-tilt, 0deg)); }
 button.pm-coverbtn { cursor: pointer; }
 button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
 .pm-cover { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: transform 0.15s ease; }
-.pm-cover--empty { display: flex; align-items: center; justify-content: center; background: #f2f2ef; color: #8a8a85; font: 600 clamp(5px, 5.2cqw, 16px)/1.2 'Inter', system-ui, sans-serif; text-align: center; }
+.pm-cover--empty { display: flex; align-items: center; justify-content: center; background: #f2f2ef; color: #8a8a85; font: 600 clamp(5px, calc(5.2 * var(--cq)), 16px)/1.2 'Inter', system-ui, sans-serif; text-align: center; }
 .pm-t-image .pm-close { background: rgba(0, 0, 0, 0.35); color: #fff; }
 
 /* ══ 2. COUPON — chegirma chiptasi ══ */
@@ -154,11 +155,11 @@ button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 44%; z-index: 2; pointer-events: none;
   background: linear-gradient(to top, rgba(8, 4, 1, 0.78) 0%, rgba(8, 4, 1, 0.5) 42%, rgba(8, 4, 1, 0) 100%);
 }
-.pm-btns { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 2.6cqw; padding: 0 5.5cqw 5.5cqw; }
+.pm-btns { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: calc(2.6 * var(--cq)); padding: 0 calc(5.5 * var(--cq)) calc(5.5 * var(--cq)); }
 .pm-btn {
-  position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: clamp(8px, 13.5cqw, 52px); padding: 0 5cqw; margin: 0;
+  position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: clamp(8px, calc(13.5 * var(--cq)), 52px); padding: 0 calc(5 * var(--cq)); margin: 0;
   border: 0; border-radius: 999px; cursor: pointer; color: #fff; text-align: center;
-  font: 800 clamp(5px, 4.7cqw, 18px)/1.1 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
+  font: 800 clamp(5px, calc(4.7 * var(--cq)), 18px)/1.1 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
   -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, filter 0.15s ease;
   animation: pm-btn-in 0.5s cubic-bezier(0.22, 0.9, 0.25, 1) both;
 }
@@ -184,40 +185,40 @@ button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
 .pm-t-standard {
   aspect-ratio: auto;
   display: flex; flex-direction: column; align-items: stretch;
-  padding: 5cqw 6cqw 6cqw;
+  padding: calc(5 * var(--cq)) calc(6 * var(--cq)) calc(6 * var(--cq));
   background:
     radial-gradient(120% 60% at 90% -10%, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, #FF8A1F 0%, #FFAA55 32%, #FFE3C7 66%, #FFF8F0 100%);
 }
-.pm-std-head { display: flex; justify-content: center; align-items: center; min-height: 9cqw; margin-bottom: 3cqw; }
-.pm-std-logo { display: inline-flex; align-items: center; gap: 2cqw; color: #fff; font: 800 clamp(11px, 6.4cqw, 24px)/1 'Inter Tight', 'Inter', system-ui, sans-serif; text-shadow: 0 1px 6px rgba(160, 60, 0, 0.35); }
-.pm-std-logo img { width: 8cqw; height: 8cqw; border-radius: 22%; object-fit: cover; }
+.pm-std-head { display: flex; justify-content: center; align-items: center; min-height: calc(9 * var(--cq)); margin-bottom: calc(3 * var(--cq)); }
+.pm-std-logo { display: inline-flex; align-items: center; gap: calc(2 * var(--cq)); color: #fff; font: 800 clamp(11px, calc(6.4 * var(--cq)), 24px)/1 'Inter Tight', 'Inter', system-ui, sans-serif; text-shadow: 0 1px 6px rgba(160, 60, 0, 0.35); }
+.pm-std-logo img { width: calc(8 * var(--cq)); height: calc(8 * var(--cq)); border-radius: 22%; object-fit: cover; }
 .pm-std-title {
-  margin: 0 0 3cqw; text-align: center; color: #151515;
-  font: 900 clamp(14px, 9.4cqw, 38px)/1.05 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.03em;
+  margin: 0 0 calc(3 * var(--cq)); text-align: center; color: #151515;
+  font: 900 clamp(14px, calc(9.4 * var(--cq)), 38px)/1.05 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.03em;
   overflow-wrap: anywhere; text-wrap: balance; white-space: pre-line;
 }
 .pm-std-title .pm-acc { color: #C83F06; }
-.pm-std-hero { display: block; width: 100%; max-height: 62cqw; margin: 1cqw auto 3cqw; object-fit: contain; filter: drop-shadow(0 12px 16px rgba(120, 50, 0, 0.22)); pointer-events: none; }
-.pm-std-body { margin: 0 auto 4cqw; max-width: 34ch; text-align: center; color: #3a2a1c; font: 600 clamp(10px, 4.4cqw, 17px)/1.35 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
-.pm-std-items { list-style: none; margin: 0 0 4cqw; padding: 0; display: grid; gap: 2.4cqw; }
+.pm-std-hero { display: block; width: 100%; max-height: calc(62 * var(--cq)); margin: calc(1 * var(--cq)) auto calc(3 * var(--cq)); object-fit: contain; filter: drop-shadow(0 12px 16px rgba(120, 50, 0, 0.22)); pointer-events: none; }
+.pm-std-body { margin: 0 auto calc(4 * var(--cq)); max-width: 34ch; text-align: center; color: #3a2a1c; font: 600 clamp(10px, calc(4.4 * var(--cq)), 17px)/1.35 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
+.pm-std-items { list-style: none; margin: 0 0 calc(4 * var(--cq)); padding: 0; display: grid; gap: calc(2.4 * var(--cq)); }
 .pm-std-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 3cqw; width: 100%;
-  min-height: 12cqw; padding: 2cqw 4cqw; margin: 0; border: 0; border-radius: 4cqw; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--cq)); width: 100%;
+  min-height: calc(12 * var(--cq)); padding: calc(2 * var(--cq)) calc(4 * var(--cq)); margin: 0; border: 0; border-radius: calc(4 * var(--cq)); text-align: left;
   background: rgba(255, 255, 255, 0.92); color: #151515; box-shadow: 0 4px 12px -6px rgba(120, 50, 0, 0.35);
-  font: 700 clamp(10px, 4.4cqw, 17px)/1.2 'Inter Tight', 'Inter', system-ui, sans-serif; cursor: pointer;
+  font: 700 clamp(10px, calc(4.4 * var(--cq)), 17px)/1.2 'Inter Tight', 'Inter', system-ui, sans-serif; cursor: pointer;
 }
 .pm-std-item:disabled { cursor: default; }
 .pm-std-item svg { flex: none; color: #C83F06; }
 .pm-std-cta {
-  width: 100%; min-height: 13.5cqw; margin: 0; padding: 0 5cqw; border: 0; border-radius: 999px; cursor: pointer; color: #fff;
-  font: 800 clamp(11px, 5.2cqw, 20px)/1.1 'Inter Tight', 'Inter', system-ui, sans-serif;
+  width: 100%; min-height: calc(13.5 * var(--cq)); margin: 0; padding: 0 calc(5 * var(--cq)); border: 0; border-radius: 999px; cursor: pointer; color: #fff;
+  font: 800 clamp(11px, calc(5.2 * var(--cq)), 20px)/1.1 'Inter Tight', 'Inter', system-ui, sans-serif;
   background: linear-gradient(180deg, #FF8A3D 0%, var(--pm-orange) 55%, #E5560E 100%);
   box-shadow: 0 8px 20px -6px rgba(242, 102, 26, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, filter 0.15s ease;
 }
 .pm-std-cta:active { transform: scale(0.98); filter: brightness(0.95); }
-.pm-std-later { width: 100%; min-height: 11cqw; margin: 1.5cqw 0 0; border: 0; background: none; color: #6b5a4a; font: 700 clamp(10px, 4.4cqw, 17px)/1 'Inter', system-ui, sans-serif; cursor: pointer; }
+.pm-std-later { width: 100%; min-height: calc(11 * var(--cq)); margin: calc(1.5 * var(--cq)) 0 0; border: 0; background: none; color: #6b5a4a; font: 700 clamp(10px, calc(4.4 * var(--cq)), 17px)/1 'Inter', system-ui, sans-serif; cursor: pointer; }
 .pm-std-cta:focus-visible, .pm-std-later:focus-visible, .pm-std-item:focus-visible { outline: 3px solid #4C8DFF; outline-offset: 2px; }
 .pm-t-standard .pm-close { background: rgba(0, 0, 0, 0.22); color: #fff; }
 .pm-t-standard.pm-preview .pm-std-cta, .pm-t-standard.pm-preview .pm-std-later, .pm-t-standard.pm-preview .pm-std-item { pointer-events: none; }
@@ -227,27 +228,27 @@ button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
  * chetigacha yopishgan, tepa burchaklari yumaloq, rasmning pastki qismiga ozgina ustma-ust tushadi (Yandex Eda uslubi).
  * Sarlavha (qalin, markazda), qisqa matn (kulrang), 1–2 tugma. Ikki tugma YONMA-YON: bir xil balandlik, shrift, burchak;
  * birinchisi — brend to'q sariq, ikkinchisi — yumshoq kulrang. O'lchamlar karta eniga (cqw) nisbatan; tugma nomi 2 qatorgacha. */
-.pm-t-media { aspect-ratio: auto; display: block; background: #fff; border-radius: 7cqw; overflow: hidden; isolation: isolate; }
+.pm-t-media { aspect-ratio: auto; display: block; background: #fff; border-radius: calc(7 * var(--cq)); overflow: hidden; isolation: isolate; }
 .pm-md-pic { position: relative; width: 100%; background: #EFE9E2; overflow: hidden; line-height: 0; }
-.pm-md-pic:has(.pm-md-empty) { aspect-ratio: 4 / 3; }
+.pm-md-pic--empty { aspect-ratio: 4 / 3; }
 .pm-md-pic img { display: block; width: 100%; height: auto; pointer-events: none; }
-.pm-md-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a8f84; font: 700 clamp(10px, 4cqw, 15px)/1 'Inter', system-ui, sans-serif; }
-.pm-md-body { position: relative; z-index: 1; margin-top: -6cqw; padding: 4.2cqw 5cqw 4.4cqw; text-align: center; background: #fff; border-radius: 6cqw 6cqw 0 0; box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, 0.28); }
-.pm-md-title { margin: 0; color: #151515; font: 900 clamp(14px, 5.6cqw, 26px)/1.12 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.pm-md-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a8f84; font: 700 clamp(10px, calc(4 * var(--cq)), 15px)/1 'Inter', system-ui, sans-serif; }
+.pm-md-body { position: relative; z-index: 1; margin-top: calc(-6 * var(--cq)); padding: calc(4.2 * var(--cq)) calc(5 * var(--cq)) calc(4.4 * var(--cq)); text-align: center; background: #fff; border-radius: calc(6 * var(--cq)) calc(6 * var(--cq)) 0 0; box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, 0.28); }
+.pm-md-title { margin: 0; color: #151515; font: 900 clamp(14px, calc(5.6 * var(--cq)), 26px)/1.12 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
 .pm-md-title .pm-acc { color: #E5560E; }
-.pm-md-text { margin: 1.6cqw auto 0; max-width: 40ch; color: #6B6F76; font: 500 clamp(10px, 3.5cqw, 15px)/1.34 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
-.pm-md-btns { display: flex; gap: 2.4cqw; margin-top: 3.6cqw; }
+.pm-md-text { margin: calc(1.6 * var(--cq)) auto 0; max-width: 40ch; color: #6B6F76; font: 500 clamp(10px, calc(3.5 * var(--cq)), 15px)/1.34 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.pm-md-btns { display: flex; gap: calc(2.4 * var(--cq)); margin-top: calc(3.6 * var(--cq)); }
 .pm-md-btn {
-  flex: 1 1 0; min-width: 0; min-height: 11.4cqw; margin: 0; padding: 1.4cqw 3cqw; border: 0; border-radius: 4cqw; cursor: pointer;
+  flex: 1 1 0; min-width: 0; min-height: calc(11.4 * var(--cq)); margin: 0; padding: calc(1.4 * var(--cq)) calc(3 * var(--cq)); border: 0; border-radius: calc(4 * var(--cq)); cursor: pointer;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 800 clamp(11px, 4.1cqw, 16px)/1.15 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
+  font: 800 clamp(11px, calc(4.1 * var(--cq)), 16px)/1.15 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
   -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, filter 0.15s ease;
 }
 .pm-md-btn > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
 .pm-md-btn--primary { color: #fff; background: linear-gradient(180deg, #FF8A3D 0%, var(--pm-orange) 55%, #E5560E 100%); box-shadow: 0 6px 16px -6px rgba(242, 102, 26, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .pm-md-btn--soft { color: #151515; background: #F0F1F3; }
 /* Ikki tugma (App Store / Google Play): do'kon nishonlari uslubi — qora fon, och kulrang ingichka chiziq, oq yozuv; ikkalasi bir xil */
-.pm-md-btns[data-n='2'] .pm-md-btn { color: #fff; background: #000; box-shadow: inset 0 0 0 1px #A6A6A6; border-radius: 3.4cqw; font-weight: 700; letter-spacing: 0.01em; }
+.pm-md-btns[data-n='2'] .pm-md-btn { color: #fff; background: #000; box-shadow: inset 0 0 0 1px #A6A6A6; border-radius: calc(3.4 * var(--cq)); font-weight: 700; letter-spacing: 0.01em; }
 .pm-md-btn:active { transform: scale(0.97); filter: brightness(0.95); }
 .pm-md-btn:focus-visible { outline: 3px solid #4C8DFF; outline-offset: 2px; }
 .pm-t-media .pm-close { z-index: 2; background: rgba(255, 255, 255, 0.94); color: #151515; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
