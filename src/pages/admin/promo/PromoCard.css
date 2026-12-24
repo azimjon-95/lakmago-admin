@@ -223,17 +223,16 @@ button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
 .pm-t-standard.pm-preview .pm-std-cta, .pm-t-standard.pm-preview .pm-std-later, .pm-t-standard.pm-preview .pm-std-item { pointer-events: none; }
 
 /* ═══ RASM + MATN + TUGMA (template=media) ═══
- * Rasm BUTUN kartani to'liq qoplaydi (3:4), pastida esa oq yumaloq blok: sarlavha (qalin, markazda), qisqa matn (kulrang), 1–2 tugma.
- * Matn uzun bo'lsa blok ko'tarilib o'sadi, karta balandligi ham ortadi (rasm doim to'liq qoplaydi).
- * Ikki tugma YONMA-YON: bir xil balandlik, shrift, burchak; birinchisi — brend to'q sariq, ikkinchisi — yumshoq kulrang.
- * Barcha o'lchamlar karta eniga (cqw) nisbatan; tugma nomi kesilmaydi (2 qatorgacha). */
-.pm-t-media { aspect-ratio: auto; display: grid; grid-template: auto / minmax(0, 1fr); background: #EFE9E2; border-radius: 7cqw; overflow: hidden; isolation: isolate; }
-/* ::before — karta balandligining pastki chegarasi (3:4); matn uzun bo'lsa qator o'sadi, rasm esa doim butun qatorni qoplaydi */
-.pm-t-media::before { content: ''; grid-area: 1 / 1; aspect-ratio: 3 / 4; pointer-events: none; }
-.pm-md-pic { grid-area: 1 / 1; position: relative; background: #EFE9E2; overflow: hidden; }
-.pm-md-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+ * Rasm kartani to'liq ochiq ko'rsatadi (kesilmaydi, balandlik rasm nisbatidan), pastida oq BANNER: kartaning chap, o'ng va past
+ * chetigacha yopishgan, tepa burchaklari yumaloq, rasmning pastki qismiga ozgina ustma-ust tushadi (Yandex Eda uslubi).
+ * Sarlavha (qalin, markazda), qisqa matn (kulrang), 1–2 tugma. Ikki tugma YONMA-YON: bir xil balandlik, shrift, burchak;
+ * birinchisi — brend to'q sariq, ikkinchisi — yumshoq kulrang. O'lchamlar karta eniga (cqw) nisbatan; tugma nomi 2 qatorgacha. */
+.pm-t-media { aspect-ratio: auto; display: block; background: #fff; border-radius: 7cqw; overflow: hidden; isolation: isolate; }
+.pm-md-pic { position: relative; width: 100%; background: #EFE9E2; overflow: hidden; line-height: 0; }
+.pm-md-pic:has(.pm-md-empty) { aspect-ratio: 4 / 3; }
+.pm-md-pic img { display: block; width: 100%; height: auto; pointer-events: none; }
 .pm-md-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a8f84; font: 700 clamp(10px, 4cqw, 15px)/1 'Inter', system-ui, sans-serif; }
-.pm-md-body { grid-area: 1 / 1; align-self: end; position: relative; z-index: 1; margin: 12cqw 3cqw 3cqw; padding: 5cqw 5cqw 5cqw; text-align: center; background: #fff; border-radius: 5cqw; box-shadow: 0 -4px 22px -8px rgba(0, 0, 0, 0.22); }
+.pm-md-body { position: relative; z-index: 1; margin-top: -7cqw; padding: 5.5cqw 5.5cqw 5.5cqw; text-align: center; background: #fff; border-radius: 6cqw 6cqw 0 0; box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, 0.28); }
 .pm-md-title { margin: 0; color: #151515; font: 900 clamp(14px, 6.6cqw, 28px)/1.12 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
 .pm-md-title .pm-acc { color: #E5560E; }
 .pm-md-text { margin: 2.4cqw auto 0; max-width: 40ch; color: #6B6F76; font: 500 clamp(10.5px, 4cqw, 16px)/1.38 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
