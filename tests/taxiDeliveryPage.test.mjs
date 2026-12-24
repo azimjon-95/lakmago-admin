@@ -38,3 +38,8 @@ test('yozuvni ko‘rsatish/yashirish tanlovi formada bor va serverga yuboriladi'
   assert.ok(/showNotice: !!d\.showNotice/.test(src));
   assert.ok(/showNotice: r\.showNotice !== false/.test(src));   // eski qoida (maydon yo'q) — ko'rsatiladi
 });
+
+test('mobil dizayn: pastki varaq, 16px maydonlar, tez tanlash, qo‘shimcha chegaralar', () => {
+  const src = readFileSync(new URL('../src/pages/admin/TaxiDeliveryPage.jsx', import.meta.url), 'utf8');
+  for (const s of ['rounded-t-3xl', 'text-base', 'min-w-0 max-w-full', 'TIME_PRESETS', 'MONTH_PRESETS', 'Qo‘shimcha chegaralar', 'safe-area-inset-bottom', 'role="switch"']) assert.ok(src.includes(s), s);
+});

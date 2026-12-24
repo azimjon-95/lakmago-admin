@@ -40,6 +40,62 @@ function stateOf(r, today) {
   return { key: 'idle', label: `Kutmoqda · ${r.startTime} da yonadi`, cls: 'bg-amber-50 text-amber-700' };
 }
 
+/* ── Mobil-birinchi kichik bo'laklar ─────────────────────────────────────────────────────────── */
+const TIME_PRESETS = [['22:00', '07:00'], ['20:00', '08:00'], ['00:00', '06:00'], ['18:00', '23:00']];
+const MONTH_PRESETS = [1, 3, 6, 12];
+
+function Switch({ checked, onChange, label, disabled }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
+      className={`relative h-8 w-14 rounded-full flex-none transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 disabled:opacity-50 ${checked ? 'bg-green-500' : 'bg-gray-300'}`}>
+      <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all duration-200 ${checked ? 'left-[30px]' : 'left-1'}`} />
+    </button>
+  );
+}
+
+// 24 soatlik chiziq: taksi ishlaydigan qism to'q sariq (tun o'tishi ikki bo'lakka bo'linadi)
+function DayBar({ start, end, className = '' }) {
+  const a = toMin(start); const b = toMin(end);
+  let segs = [];
+  if (a !== null && b !== null && a !== b) segs = b > a ? [[a, b]] : [[a, 1440], [0, b]];
+  return (
+    <div className={className} aria-hidden="true">
+      <div className="relative h-2.5 rounded-full bg-gray-200 overflow-hidden">
+        {segs.map(([x, y], k) => <span key={k} className="absolute inset-y-0 bg-brand-400" style={{ left: `${(x / 1440) * 100}%`, width: `${((y - x) / 1440) * 100}%` }} />)}
+      </div>
+      <div className="flex justify-between text-[10px] text-muted mt-1 tabular-nums"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+  );
+}
+
+function Section({ icon, title, hint, children }) {
+  return (
+    <section className="bg-surface border border-line rounded-2xl p-4">
+      <header className="flex items-center gap-2.5 mb-3">
+        <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center flex-none"><i className={`ti ${icon} text-lg`} /></span>
+        <div className="min-w-0">
+          <h4 className="text-[15px] font-semibold text-ink leading-tight">{title}</h4>
+          {hint && <p className="text-xs text-muted leading-snug">{hint}</p>}
+        </div>
+      </header>
+      <div className="grid gap-3">{children}</div>
+    </section>
+  );
+}
+
+const fieldCls = 'block w-full min-w-0 max-w-full h-12 px-3 rounded-xl border border-line bg-white text-base text-ink text-left appearance-none [-webkit-appearance:none] focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/30';
+function Field({ label, unit, children }) {
+  return (
+    <label className="block min-w-0">
+      <span className="block text-xs font-medium text-muted mb-1">{label}</span>
+      <span className="relative block">
+        {children}
+        {unit && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{unit}</span>}
+      </span>
+    </label>
+  );
+}
+
 export function TaxiDeliveryPage() {
   const [rules, setRules] = useState([]);
   const [rests, setRests] = useState([]);
@@ -136,179 +192,270 @@ export function TaxiDeliveryPage() {
   const endsPreview = editing ? endOfPeriod(editing.data.startsOn, editing.data.months) : '';
   const overnight = editing ? (toMin(editing.data.endTime) !== null && toMin(editing.data.startTime) !== null && toMin(editing.data.endTime) < toMin(editing.data.startTime)) : false;
 
-  const input = 'w-full mt-1 px-3 py-2 rounded-xl border border-line text-sm';
+  const input = `${fieldCls}`;
+  const numIn = `${fieldCls} pr-12 tabular-nums`;
+  const noDeliveryOf = (r) => r.restaurantIds.filter((id) => restById.get(id) && restById.get(id).deliveryEnabled === false).length;
+  const activeCount = rules.filter((r) => r.isActive && r.activeNow).length;
+  const d = editing?.data;
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => {
+    if (editing) setMoreOpen(['minFee', 'maxFee', 'maxDistanceKm'].some((k) => num(editing.data[k]) > 0));
+    // faqat forma ochilganda (id yoki «yangi») — yozish paytida o'zgarmasin
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing?.id, editing?.mode]);
+  const stepMonths = (delta) => setData({ months: String(Math.min(24, Math.max(1, (Math.round(num(d.months)) || 1) + delta))) });
 
   return (
-    <div className="flex-1 p-4 sm:p-6 min-w-0">
-      <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-ink">Taksi orqali yetkazish</h1>
-          <p className="text-sm text-muted mt-0.5 max-w-2xl">
-            Tanlangan restoranlarning taomlarini belgilangan soatlarda onlayn taksi yetkazadi. Soat va davr tugagach ilova avvalgidek ishlaydi.
-            Yonib turganda mijoz «taksida yetkaziladi» ni ko‘radi va yetkazish puli shu yerdagi tarifdan hisoblanadi. Vaqt — Toshkent vaqti.
-          </p>
+    <div className="flex-1 min-w-0 p-4 sm:p-6">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            <h1 className="text-[22px] leading-7 font-semibold text-ink">Taksi orqali yetkazish</h1>
+            <p className="text-sm text-muted mt-1">
+              {activeCount > 0 ? <span className="inline-flex items-center gap-1.5 text-green-700 font-medium"><span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />Hozir {activeCount} ta jadval yonib turibdi</span> : 'Hozir hech qaysi jadval yonmagan'}
+            </p>
+          </div>
+          <button onClick={openNew} className="hidden sm:inline-flex items-center gap-1.5 bg-brand-400 text-brand-text font-semibold h-11 px-4 rounded-xl hover:bg-brand-600 hover:text-white transition-colors">
+            <i className="ti ti-plus" /> Yangi jadval
+          </button>
         </div>
-        <button onClick={openNew} className="bg-brand-400 text-brand-text font-medium px-4 py-2 rounded-xl hover:bg-brand-600 hover:text-white transition-colors">
-          <i className="ti ti-plus" /> Yangi jadval
-        </button>
+
+        <button onClick={openNew} className="sm:hidden w-full h-12 mb-3 rounded-2xl bg-brand-400 text-brand-text font-semibold flex items-center justify-center gap-2 active:opacity-90"><i className="ti ti-plus text-lg" />Yangi jadval</button>
+
+        <details className="group mb-4 rounded-2xl bg-surface border border-line">
+          <summary className="flex items-center justify-between gap-2 px-4 min-h-12 cursor-pointer list-none text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2"><i className="ti ti-info-circle text-muted text-lg" />Qanday ishlaydi</span>
+            <i className="ti ti-chevron-down text-muted transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="px-4 pb-4 text-sm text-muted grid gap-1.5 list-disc pl-9">
+            <li>Tanlangan restoranlarning taomlarini belgilangan soatlarda onlayn taksi yetkazadi.</li>
+            <li>Soat yoki davr tugagach ilova avvalgidek ishlaydi.</li>
+            <li>Yonib turganda yetkazish puli shu yerdagi tarifdan hisoblanadi.</li>
+            <li>Mijozga «taksida yetkaziladi» yozuvi ko‘rinadi (xohlasangiz yashirasiz).</li>
+            <li>Barcha vaqt — Toshkent vaqti.</li>
+          </ul>
+        </details>
+
+        {err && !editing && <div role="alert" className="mb-3 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{err}</div>}
+
+        {loading && !rules.length ? (
+          <div className="grid gap-3" aria-busy="true">{[0, 1].map((k) => <div key={k} className="h-56 rounded-2xl bg-gray-100 animate-pulse" />)}</div>
+        ) : rules.length === 0 ? (
+          <div className="bg-surface border border-dashed border-line rounded-2xl px-6 py-12 text-center">
+            <span className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><i className="ti ti-car text-3xl" /></span>
+            <p className="text-base text-ink font-semibold mt-3">Hali jadval yo‘q</p>
+            <p className="text-sm text-muted mt-1">Restoranlar, soatlar, davomiylik va yetkazish narxini belgilang.</p>
+            <button onClick={openNew} className="mt-5 h-12 px-6 rounded-xl bg-brand-400 text-brand-text font-semibold">Jadval yaratish</button>
+          </div>
+        ) : (
+          <div className="grid gap-3">
+            {rules.map((r) => {
+              const names = r.restaurantIds.map((id) => restById.get(id)?.name).filter(Boolean);
+              const st = stateOf(r, today);
+              const noDelivery = noDeliveryOf(r);
+              const overnightR = toMin(r.endTime) < toMin(r.startTime);
+              return (
+                <article key={r.id} data-testid="taxi-row" className={`rounded-2xl border bg-surface overflow-hidden ${st.key === 'on' ? 'border-green-300 shadow-[0_0_0_3px_rgba(34,197,94,0.12)]' : 'border-line'}`}>
+                  <div className={`p-4 pb-3 ${r.isActive ? '' : 'opacity-60'}`}>
+                    <div className="flex items-start gap-3">
+                      <span className={`w-11 h-11 rounded-xl flex items-center justify-center flex-none ${st.key === 'on' ? 'bg-green-100 text-green-700' : 'bg-amber-50 text-amber-700'}`}><i className="ti ti-car text-2xl" /></span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-base font-semibold text-ink leading-snug break-words">{r.name}</h3>
+                        <span className={`inline-block mt-1 text-xs font-medium px-2.5 py-1 rounded-full ${st.cls}`}>{st.label}</span>
+                      </div>
+                      <Switch checked={r.isActive} onChange={() => toggle(r)} label={r.isActive ? 'Faol — o‘chirish' : 'Nofaol — yoqish'} />
+                    </div>
+
+                    <div className="mt-3 rounded-xl bg-canvas p-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="text-[22px] leading-7 font-semibold text-ink tabular-nums">{r.startTime} <span className="text-muted font-normal">→</span> {r.endTime}</div>
+                        {overnightR && <span className="text-xs text-muted whitespace-nowrap">ertasi kuni</span>}
+                      </div>
+                      <DayBar start={r.startTime} end={r.endTime} className="mt-2.5" />
+                    </div>
+
+                    <dl className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-xl border border-line px-3 py-2 min-w-0">
+                        <dt className="text-[11px] text-muted">Davr</dt>
+                        <dd className="text-sm font-medium text-ink leading-snug">{ymdLabel(r.startsOn)} – {ymdLabel(r.endsOn)}<span className="block text-xs text-muted font-normal">{r.months} oy</span></dd>
+                      </div>
+                      <div className="rounded-xl border border-line px-3 py-2 min-w-0">
+                        <dt className="text-[11px] text-muted">Yetkazish puli</dt>
+                        <dd className="text-sm font-medium text-ink leading-snug">{fmt(r.basePrice)}
+                          <span className="block text-xs text-muted font-normal">{r.perKm > 0 ? `+ har km ${fmt(r.perKm)}` : 'bir xil narx'}{r.maxFee > 0 ? ` · eng ko‘pi ${fmt(r.maxFee)}` : ''}</span>
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {names.slice(0, 3).map((n) => <span key={n} className="max-w-full truncate text-xs px-2.5 py-1 rounded-full bg-canvas text-ink">{n}</span>)}
+                      {names.length > 3 && <span className="text-xs px-2.5 py-1 rounded-full bg-canvas text-muted">+{names.length - 3} ta</span>}
+                      {names.length === 0 && <span className="text-xs text-muted">Restoran tanlanmagan</span>}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                      <span className={r.showNotice === false ? 'text-muted' : 'text-green-700'}><i className={`ti ${r.showNotice === false ? 'ti-eye-off' : 'ti-eye'}`} /> Mijozga yozuv: {r.showNotice === false ? 'yashirin' : 'ko‘rinadi'}</span>
+                      {noDelivery > 0 && <span className="text-amber-700">{noDelivery} ta restoranda yetkazish o‘chiq — taksi qo‘llanmaydi</span>}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 border-t border-line divide-x divide-line">
+                    <button onClick={() => openEdit(r)} className="h-12 text-sm font-medium text-ink hover:bg-canvas active:bg-canvas flex items-center justify-center gap-2"><i className="ti ti-pencil text-lg" />Tahrirlash</button>
+                    <button onClick={() => remove(r)} className="h-12 text-sm font-medium text-red-600 hover:bg-red-50 active:bg-red-50 flex items-center justify-center gap-2"><i className="ti ti-trash text-lg" />O‘chirish</button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
-
-      {err && !editing && <div className="mb-3 rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700">{err}</div>}
-
-      {loading && !rules.length ? (
-        <div className="text-muted text-sm py-10 text-center">Yuklanmoqda...</div>
-      ) : rules.length === 0 ? (
-        <div className="bg-surface border border-dashed border-line rounded-xl px-6 py-10 text-center">
-          <i className="ti ti-car text-3xl text-muted" />
-          <p className="text-sm text-ink font-medium mt-2">Hali jadval yo‘q</p>
-          <p className="text-sm text-muted mt-1">Restoranlar, soatlar, davomiylik va yetkazish narxini belgilang.</p>
-          <button onClick={openNew} className="mt-4 px-4 py-2 rounded-xl border border-line text-sm hover:bg-canvas">Jadval yaratish</button>
-        </div>
-      ) : (
-        <div className="bg-surface border border-line rounded-xl divide-y divide-line">
-          {rules.map((r) => {
-            const names = r.restaurantIds.map((id) => restById.get(id)?.name).filter(Boolean);
-            const st = stateOf(r, today);
-            const noDelivery = r.restaurantIds.filter((id) => restById.get(id) && restById.get(id).deliveryEnabled === false).length;
-            return (
-              <div key={r.id} className={`flex items-center gap-3 px-4 py-3 ${r.isActive ? '' : 'opacity-60'}`} data-testid="taxi-row">
-                <span className={`w-10 h-10 rounded-xl flex items-center justify-center flex-none ${st.key === 'on' ? 'bg-green-100 text-green-700' : 'bg-amber-50 text-amber-700'}`}><i className="ti ti-car text-xl" /></span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-ink truncate">{r.name}</span>
-                    <span className={`text-[11px] px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                  </div>
-                  <div className="text-sm text-ink mt-0.5">Har kuni <b>{r.startTime}</b> → <b>{r.endTime}</b>{toMin(r.endTime) < toMin(r.startTime) ? ' (ertasi kuni)' : ''} · {ymdLabel(r.startsOn)} – {ymdLabel(r.endsOn)} ({r.months} oy)</div>
-                  <div className="text-xs text-muted mt-0.5">
-                    Yetkazish: {fmt(r.basePrice)}{r.perKm > 0 ? ` + har km ${fmt(r.perKm)} (${r.freeKm} km dan keyin)` : ''}{r.maxFee > 0 ? ` · eng ko‘pi ${fmt(r.maxFee)}` : ''}
-                  </div>
-                  <div className="text-xs text-muted truncate mt-0.5">
-                    {names.length} ta restoran{names.length ? `: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` va yana ${names.length - 4} ta` : ''}` : ''}
-                  </div>
-                  {noDelivery > 0 && <div className="text-xs text-amber-700 mt-0.5">{noDelivery} ta restoranda yetkazish o‘chiq — unga taksi qo‘llanmaydi</div>}
-                </div>
-                <button type="button" role="switch" aria-checked={r.isActive} onClick={() => toggle(r)} title={r.isActive ? 'Faol' : 'Nofaol'}
-                  className={`relative h-6 w-11 rounded-full flex-none transition-colors ${r.isActive ? 'bg-green-500' : 'bg-gray-300'}`}>
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${r.isActive ? 'left-[22px]' : 'left-0.5'}`} />
-                </button>
-                <button onClick={() => openEdit(r)} aria-label="Tahrirlash" className="px-2.5 py-1.5 border border-line rounded-lg text-sm text-muted hover:bg-canvas"><i className="ti ti-pencil" /></button>
-                <button onClick={() => remove(r)} aria-label="O‘chirish" className="px-2.5 py-1.5 border border-line rounded-lg text-sm text-red-600 hover:bg-red-50"><i className="ti ti-trash" /></button>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50" onClick={() => !busy && setEditing(null)}>
-          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-xl bg-white rounded-t-2xl sm:rounded-2xl p-5 max-h-[92vh] flex flex-col">
-            <h3 className="text-lg font-semibold text-ink mb-4">{editing.mode === 'new' ? 'Yangi jadval' : 'Jadvalni tahrirlash'}</h3>
-            <div className="grid gap-3 overflow-y-auto min-h-0 pr-1">
-              <label className="text-sm">Nomi
-                <input value={editing.data.name} onChange={(e) => setData({ name: e.target.value })} maxLength={80}
-                  placeholder="masalan: Tungi taksi — Chust" className={input} />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-sm">Yonadi (soat)
-                  <input type="time" value={editing.data.startTime} onChange={(e) => setData({ startTime: e.target.value })} className={input} />
-                </label>
-                <label className="text-sm">O‘chadi (soat)
-                  <input type="time" value={editing.data.endTime} onChange={(e) => setData({ endTime: e.target.value })} className={input} />
-                </label>
+          <div role="dialog" aria-modal="true" aria-label={editing.mode === 'new' ? 'Yangi jadval' : 'Jadvalni tahrirlash'} onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-xl bg-canvas rounded-t-3xl sm:rounded-3xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex-none bg-white border-b border-line px-4 pt-2.5 pb-3">
+              <div className="mx-auto w-10 h-1 rounded-full bg-gray-300 mb-2.5 sm:hidden" />
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-lg font-semibold text-ink">{editing.mode === 'new' ? 'Yangi jadval' : 'Jadvalni tahrirlash'}</h3>
+                <button onClick={() => { if (!busy) { setEditing(null); setErr(''); } }} aria-label="Yopish" className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-muted hover:bg-canvas"><i className="ti ti-x text-xl" /></button>
               </div>
-              <p className="text-xs text-muted -mt-1">
-                Har kuni shu soatlarda ishlaydi.{overnight ? ' O‘chish vaqti yonishdan oldin — taksi tun bo‘yi ishlab, ertasi kuni shu soatda o‘chadi.' : ''}
-              </p>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-sm">Boshlanish sanasi
-                  <input type="date" value={editing.data.startsOn} onChange={(e) => setData({ startsOn: e.target.value })} className={input} />
-                </label>
-                <label className="text-sm">Davomiyligi (oy)
-                  <input type="number" inputMode="numeric" min="1" max="24" step="1" value={editing.data.months} onChange={(e) => setData({ months: e.target.value })} className={input} />
-                </label>
-              </div>
-              {endsPreview && <p className="text-xs text-muted -mt-1">Oxirgi kun: <b>{ymdLabel(endsPreview)}</b>. Shundan keyin ilova avvalgi holatda ishlaydi.</p>}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 grid gap-4 content-start">
+              <Section icon="ti-clock-hour-9" title="Jadval" hint="Har kuni shu soatlarda yonadi">
+                <Field label="Nomi">
+                  <input value={d.name} onChange={(e) => setData({ name: e.target.value })} maxLength={80} placeholder="masalan: Tungi taksi — Chust" className={input} />
+                </Field>
 
-              <div className="rounded-xl border border-line p-3 grid gap-3">
-                <div className="text-sm font-medium text-ink">Yetkazish puli (taksi)</div>
+                <div>
+                  <span className="block text-xs font-medium text-muted mb-1.5">Tez tanlash</span>
+                  <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+                    {TIME_PRESETS.map(([a, b]) => {
+                      const on = d.startTime === a && d.endTime === b;
+                      return <button key={a + b} type="button" onClick={() => setData({ startTime: a, endTime: b })}
+                        className={`flex-none h-10 px-3.5 rounded-full border text-sm tabular-nums transition-colors ${on ? 'bg-brand-400 border-brand-400 text-brand-text font-semibold' : 'bg-white border-line text-ink'}`}>{a} → {b}</button>;
+                    })}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="text-sm">Boshlang‘ich narx (so‘m)
-                    <input type="number" inputMode="numeric" min="0" step="500" value={editing.data.basePrice} onChange={(e) => setData({ basePrice: e.target.value })} className={input} />
-                  </label>
-                  <label className="text-sm">Bepul masofa (km)
-                    <input type="number" inputMode="decimal" min="0" step="0.1" value={editing.data.freeKm} onChange={(e) => setData({ freeKm: e.target.value })} className={input} />
-                  </label>
-                  <label className="text-sm">Har km uchun (so‘m)
-                    <input type="number" inputMode="numeric" min="0" step="100" value={editing.data.perKm} onChange={(e) => setData({ perKm: e.target.value })} className={input} />
-                  </label>
-                  <label className="text-sm">Eng uzoq masofa (km)
-                    <input type="number" inputMode="decimal" min="0" step="0.5" value={editing.data.maxDistanceKm} onChange={(e) => setData({ maxDistanceKm: e.target.value })} className={input} />
-                  </label>
-                  <label className="text-sm">Eng kam narx (so‘m)
-                    <input type="number" inputMode="numeric" min="0" step="500" value={editing.data.minFee} onChange={(e) => setData({ minFee: e.target.value })} className={input} />
-                  </label>
-                  <label className="text-sm">Eng ko‘p narx (so‘m)
-                    <input type="number" inputMode="numeric" min="0" step="500" value={editing.data.maxFee} onChange={(e) => setData({ maxFee: e.target.value })} className={input} />
-                  </label>
+                  <Field label="Yonadi (soat)"><input type="time" value={d.startTime} onChange={(e) => setData({ startTime: e.target.value })} className={`${input} [&::-webkit-date-and-time-value]:text-left`} /></Field>
+                  <Field label="O‘chadi (soat)"><input type="time" value={d.endTime} onChange={(e) => setData({ endTime: e.target.value })} className={`${input} [&::-webkit-date-and-time-value]:text-left`} /></Field>
                 </div>
-                <p className="text-xs text-muted">
-                  Narx = boshlang‘ich + (masofa − bepul masofa) × km narxi. «Har km» 0 bo‘lsa — hamma uchun bir xil narx. «Eng ko‘p narx» va «Eng uzoq masofa» 0 bo‘lsa — cheklov yo‘q
-                  (masofa 0 bo‘lsa restoranning o‘z radiusi). Bu davrda restoranning tekin yetkazish chegarasi va LokmaGo tarifi qo‘llanmaydi.
-                </p>
-                <div className="text-xs text-ink flex flex-wrap gap-x-4 gap-y-1">
-                  <span className="text-muted">Taxminiy (yo‘l masofasi):</span>
-                  {sample.map((s) => <span key={s.km}>{s.km} km — <b>{fmt(s.p)}</b></span>)}
+                <div className="rounded-xl bg-canvas p-3">
+                  <DayBar start={d.startTime} end={d.endTime} />
+                  <p className="text-xs text-muted mt-2">{overnight ? 'Taksi tun bo‘yi ishlab, ertasi kuni ' + d.endTime + ' da o‘chadi.' : 'Taksi shu kun ichida ishlaydi.'}</p>
                 </div>
-              </div>
 
-              <div className="text-sm">
-                <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                  <span className="whitespace-nowrap">Restoranlar <span className="text-muted">({selected.size} ta tanlandi)</span></span>
-                  <span className="flex gap-1.5">
-                    <button type="button" onClick={selectShown} className="px-2 py-1 rounded-lg border border-line text-xs hover:bg-canvas whitespace-nowrap">{q.trim() ? 'Topilganlarni tanlash' : 'Hammasini tanlash'}</button>
-                    <button type="button" onClick={clearShown} className="px-2 py-1 rounded-lg border border-line text-xs hover:bg-canvas whitespace-nowrap">Tozalash</button>
-                  </span>
+                <div className="grid grid-cols-2 gap-3 items-end">
+                  <Field label="Boshlanish sanasi"><input type="date" lang="uz" value={d.startsOn} onChange={(e) => setData({ startsOn: e.target.value })} className={`${input} [&::-webkit-date-and-time-value]:text-left`} /></Field>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-medium text-muted mb-1">Davomiyligi (oy)</span>
+                    <div className="flex h-12 rounded-xl border border-line bg-white overflow-hidden">
+                      <button type="button" aria-label="Kamaytirish" onClick={() => stepMonths(-1)} className="w-11 flex-none text-xl text-ink active:bg-canvas"><i className="ti ti-minus" /></button>
+                      <input type="number" inputMode="numeric" min="1" max="24" step="1" value={d.months} aria-label="Oy" onChange={(e) => setData({ months: e.target.value })}
+                        className="flex-1 min-w-0 text-center text-base font-semibold text-ink tabular-nums bg-transparent focus:outline-none appearance-none [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+                      <button type="button" aria-label="Ko‘paytirish" onClick={() => stepMonths(1)} className="w-11 flex-none text-xl text-ink active:bg-canvas"><i className="ti ti-plus" /></button>
+                    </div>
+                  </div>
                 </div>
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Restoran qidirish..." className="w-full mb-2 px-3 py-2 rounded-xl border border-line text-sm" />
-                <div className="border border-line rounded-xl divide-y divide-line max-h-64 overflow-y-auto">
-                  {shown.length === 0 && <div className="px-3 py-4 text-center text-muted text-sm">Topilmadi</div>}
+                <div className="flex gap-2">
+                  {MONTH_PRESETS.map((m) => <button key={m} type="button" onClick={() => setData({ months: String(m) })}
+                    className={`flex-1 h-10 rounded-full border text-sm transition-colors ${String(d.months) === String(m) ? 'bg-brand-400 border-brand-400 text-brand-text font-semibold' : 'bg-white border-line text-ink'}`}>{m} oy</button>)}
+                </div>
+                {endsPreview && <p className="text-xs text-muted">Oxirgi kun: <b className="text-ink">{ymdLabel(endsPreview)}</b>. Shundan keyin ilova avvalgi holatda ishlaydi.</p>}
+              </Section>
+
+              <Section icon="ti-cash" title="Yetkazish puli" hint="Taksi yonib turganda mijoz shuni to‘laydi">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2"><Field label="Boshlang‘ich narx" unit="so‘m"><input type="number" inputMode="numeric" min="0" step="500" value={d.basePrice} onChange={(e) => setData({ basePrice: e.target.value })} className={`${numIn} pr-14`} /></Field></div>
+                  <Field label="Har km uchun" unit="so‘m"><input type="number" inputMode="numeric" min="0" step="100" value={d.perKm} onChange={(e) => setData({ perKm: e.target.value })} className={`${numIn} pr-14`} /></Field>
+                  <Field label="Bepul masofa" unit="km"><input type="number" inputMode="decimal" min="0" step="0.1" value={d.freeKm} onChange={(e) => setData({ freeKm: e.target.value })} className={numIn} /></Field>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-medium text-muted mb-1.5">Mijoz taxminan to‘laydi</span>
+                  <div className="grid grid-cols-4 gap-2">
+                    {sample.map((x) => (
+                      <div key={x.km} className="rounded-xl bg-canvas px-1.5 py-2 text-center min-w-0">
+                        <div className="text-[11px] text-muted">{x.km} km</div>
+                        <div className="text-[13px] font-semibold text-ink tabular-nums leading-tight">{Math.round(x.p / 100) / 10}k</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-muted mt-1.5">Yo‘l masofasi serverda aniq hisoblanadi, bu yerda taxminiy.</p>
+                </div>
+
+                <button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen}
+                  className="h-11 rounded-xl border border-line text-sm font-medium text-ink flex items-center justify-between px-3 active:bg-canvas">
+                  <span>Qo‘shimcha chegaralar</span><i className={`ti ti-chevron-down text-muted transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {moreOpen && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Eng kam narx" unit="so‘m"><input type="number" inputMode="numeric" min="0" step="500" value={d.minFee} onChange={(e) => setData({ minFee: e.target.value })} className={`${numIn} pr-14`} /></Field>
+                    <Field label="Eng ko‘p narx" unit="so‘m"><input type="number" inputMode="numeric" min="0" step="500" value={d.maxFee} onChange={(e) => setData({ maxFee: e.target.value })} className={`${numIn} pr-14`} /></Field>
+                    <div className="col-span-2"><Field label="Eng uzoq masofa" unit="km"><input type="number" inputMode="decimal" min="0" step="0.5" value={d.maxDistanceKm} onChange={(e) => setData({ maxDistanceKm: e.target.value })} className={numIn} /></Field></div>
+                    <p className="col-span-2 text-xs text-muted">0 — cheklov yo‘q (masofa 0 bo‘lsa restoranning o‘z radiusi). Bu davrda restoranning tekin yetkazish chegarasi va LokmaGo tarifi qo‘llanmaydi.</p>
+                  </div>
+                )}
+              </Section>
+
+              <Section icon="ti-building-store" title={`Restoranlar · ${selected.size} ta`} hint="Taksi shu restoranlarga qo‘llanadi">
+                <div className="relative">
+                  <i className="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Restoran qidirish..." className={`${fieldCls} pl-10`} />
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={selectShown} className="flex-1 h-10 rounded-full border border-line bg-white text-sm active:bg-canvas">{q.trim() ? 'Topilganlarni tanlash' : 'Hammasini tanlash'}</button>
+                  <button type="button" onClick={clearShown} className="flex-none px-5 h-10 rounded-full border border-line bg-white text-sm active:bg-canvas">Tozalash</button>
+                </div>
+                <div className="border border-line rounded-xl divide-y divide-line max-h-80 overflow-y-auto overscroll-contain">
+                  {shown.length === 0 && <div className="px-3 py-6 text-center text-muted text-sm">Topilmadi</div>}
                   {shown.map((r) => {
                     const on = selected.has(r.id);
                     return (
-                      <label key={r.id} className={`flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-canvas ${on ? 'bg-amber-50/60' : ''}`}>
-                        <input type="checkbox" checked={on} onChange={() => toggleRest(r.id)} />
+                      <label key={r.id} className={`flex items-center gap-3 px-3 min-h-[56px] py-2 cursor-pointer active:bg-canvas ${on ? 'bg-amber-50/70' : 'bg-white'}`}>
+                        <input type="checkbox" checked={on} onChange={() => toggleRest(r.id)} className="sr-only peer" />
+                        <span className={`w-6 h-6 rounded-md border-2 flex items-center justify-center flex-none transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 ${on ? 'bg-brand-400 border-brand-400 text-brand-text' : 'border-gray-300 bg-white'}`}>{on && <i className="ti ti-check text-base" />}</span>
                         <span className="flex-1 min-w-0">
-                          <span className="block text-sm text-ink truncate">{r.name}{!r.isActive && <span className="text-muted"> · nofaol</span>}</span>
+                          <span className="block text-sm font-medium text-ink truncate">{r.name}{!r.isActive && <span className="text-muted font-normal"> · nofaol</span>}</span>
                           <span className="block text-xs text-muted">{r.courierMode === 'own' ? 'O‘z kuryeri' : r.courierMode === 'lokma' ? 'LokmaGo kuryeri' : 'Ikkalasi'}</span>
                         </span>
-                        {!r.deliveryEnabled && <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 flex-none" title="Restoran yetkazishni o‘chirib qo‘ygan — taksi qo‘llanmaydi">yetkazish o‘chiq</span>}
-                        {r.deliveryEnabled && !r.hasCoords && <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 flex-none" title="Restoran manzili xaritada yo‘q — masofa bo‘yicha narx hisoblanmaydi, boshlang‘ich narx olinadi">nuqta yo‘q</span>}
+                        {!r.deliveryEnabled && <span className="text-[11px] px-2 py-1 rounded-full bg-red-50 text-red-700 flex-none leading-none" title="Restoran yetkazishni o‘chirib qo‘ygan — taksi qo‘llanmaydi">yetkazish o‘chiq</span>}
+                        {r.deliveryEnabled && !r.hasCoords && <span className="text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 flex-none leading-none" title="Restoran manzili xaritada yo‘q — masofa bo‘yicha narx hisoblanmaydi, boshlang‘ich narx olinadi">nuqta yo‘q</span>}
                       </label>
                     );
                   })}
                 </div>
-              </div>
+              </Section>
 
-              <label className="text-sm flex items-start gap-2" data-testid="taxi-notice-toggle">
-                <input type="checkbox" className="mt-0.5" checked={!!editing.data.showNotice} onChange={(e) => setData({ showNotice: e.target.checked })} />
-                <span>Mijozga «taksida yetkaziladi» yozuvini ko‘rsatish
-                  <span className="block text-xs text-muted">Savat, restoran sahifasi va ma’lumotida. O‘chirilsa ham narx taksi tarifi bo‘yicha hisoblanadi va restoran panelida «Taksi chaqiring» belgisi qoladi.</span>
-                </span>
-              </label>
-
-              <label className="text-sm flex items-center gap-2">
-                <input type="checkbox" checked={!!editing.data.isActive} onChange={(e) => setData({ isActive: e.target.checked })} /> Faol
-              </label>
+              <Section icon="ti-adjustments" title="Sozlamalar">
+                <div className="flex items-center gap-3" data-testid="taxi-notice-toggle">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-ink">Mijozga «taksida yetkaziladi» yozuvi</div>
+                    <p className="text-xs text-muted mt-0.5">Savat, restoran sahifasi va ma’lumotida. O‘chiq bo‘lsa ham narx taksi tarifi bo‘yicha hisoblanadi, restoran panelida «Taksi chaqiring» belgisi qoladi.</p>
+                  </div>
+                  <Switch checked={!!d.showNotice} onChange={(v) => setData({ showNotice: v })} label="Mijozga yozuvni ko‘rsatish" />
+                </div>
+                <div className="border-t border-line" />
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-ink">Faol</div>
+                    <p className="text-xs text-muted mt-0.5">O‘chiq jadval ishlamaydi, lekin saqlanib turadi.</p>
+                  </div>
+                  <Switch checked={!!d.isActive} onChange={(v) => setData({ isActive: v })} label="Jadval faol" />
+                </div>
+              </Section>
             </div>
-            {err && <div className="mt-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{err}</div>}
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => { setEditing(null); setErr(''); }} disabled={busy} className="flex-1 rounded-xl border border-line py-2.5 text-sm">Bekor</button>
-              <button onClick={save} disabled={busy} className="flex-[2] rounded-xl bg-brand-400 text-brand-text py-2.5 text-sm font-semibold disabled:opacity-50">
-                {busy ? 'Saqlanmoqda...' : 'Saqlash'}
-              </button>
+
+            <div className="flex-none bg-white border-t border-line px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {err && <div role="alert" className="mb-2.5 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{err}</div>}
+              <p className="text-xs text-muted mb-2.5 truncate tabular-nums">{d.startTime} → {d.endTime} · {d.months || '?'} oy · {fmt(num(d.basePrice) || 0)}{num(d.perKm) > 0 ? ` + km` : ''} · {selected.size} ta restoran</p>
+              <div className="flex gap-2">
+                <button onClick={() => { setEditing(null); setErr(''); }} disabled={busy} className="flex-1 h-12 rounded-xl border border-line text-sm font-medium">Bekor</button>
+                <button onClick={save} disabled={busy} className="flex-[2] h-12 rounded-xl bg-brand-400 text-brand-text text-sm font-semibold disabled:opacity-50">
+                  {busy ? 'Saqlanmoqda...' : 'Saqlash'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
