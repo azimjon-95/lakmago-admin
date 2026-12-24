@@ -28,7 +28,7 @@ function endOfPeriod(startsOn, months) {
 }
 const empty = () => ({
   name: '', restaurantIds: [], startTime: '22:00', endTime: '07:00', startsOn: todayYmd(), months: '3',
-  basePrice: '15000', freeKm: '1', perKm: '2000', minFee: '0', maxFee: '0', maxDistanceKm: '0', isActive: true,
+  basePrice: '15000', freeKm: '1', perKm: '2000', minFee: '0', maxFee: '0', maxDistanceKm: '0', showNotice: true, isActive: true,
 });
 const num = (v) => Number(String(v).replace(/\s/g, '').replace(',', '.'));
 
@@ -68,7 +68,7 @@ export function TaxiDeliveryPage() {
     setEditing({ mode: 'edit', id: r.id, data: {
       name: r.name, restaurantIds: [...r.restaurantIds], startTime: r.startTime, endTime: r.endTime, startsOn: r.startsOn, months: String(r.months),
       basePrice: String(r.basePrice), freeKm: String(r.freeKm), perKm: String(r.perKm), minFee: String(r.minFee), maxFee: String(r.maxFee),
-      maxDistanceKm: String(r.maxDistanceKm), isActive: r.isActive,
+      maxDistanceKm: String(r.maxDistanceKm), showNotice: r.showNotice !== false, isActive: r.isActive,
     } });
   };
   const setData = (patch) => { setErr(''); setEditing((ed) => ({ ...ed, data: { ...ed.data, ...patch } })); };
@@ -78,7 +78,7 @@ export function TaxiDeliveryPage() {
     const body = {
       name: d.name.trim(), restaurantIds: d.restaurantIds, startTime: d.startTime, endTime: d.endTime, startsOn: d.startsOn, months: Math.round(num(d.months)),
       basePrice: Math.round(num(d.basePrice)), freeKm: num(d.freeKm), perKm: Math.round(num(d.perKm)),
-      minFee: Math.round(num(d.minFee)), maxFee: Math.round(num(d.maxFee)), maxDistanceKm: num(d.maxDistanceKm), isActive: !!d.isActive,
+      minFee: Math.round(num(d.minFee)), maxFee: Math.round(num(d.maxFee)), maxDistanceKm: num(d.maxDistanceKm), showNotice: !!d.showNotice, isActive: !!d.isActive,
     };
     if (!body.name) { setErr('Jadval nomini kiriting'); return; }
     if (!body.restaurantIds.length) { setErr('Kamida bitta restoranni tanlang'); return; }
@@ -291,6 +291,13 @@ export function TaxiDeliveryPage() {
                   })}
                 </div>
               </div>
+
+              <label className="text-sm flex items-start gap-2" data-testid="taxi-notice-toggle">
+                <input type="checkbox" className="mt-0.5" checked={!!editing.data.showNotice} onChange={(e) => setData({ showNotice: e.target.checked })} />
+                <span>Mijozga «taksida yetkaziladi» yozuvini ko‘rsatish
+                  <span className="block text-xs text-muted">Savat, restoran sahifasi va ma’lumotida. O‘chirilsa ham narx taksi tarifi bo‘yicha hisoblanadi va restoran panelida «Taksi chaqiring» belgisi qoladi.</span>
+                </span>
+              </label>
 
               <label className="text-sm flex items-center gap-2">
                 <input type="checkbox" checked={!!editing.data.isActive} onChange={(e) => setData({ isActive: e.target.checked })} /> Faol

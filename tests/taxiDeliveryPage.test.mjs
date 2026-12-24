@@ -31,3 +31,10 @@ test('restoran paneli: taksi buyurtmasi «Taksi chaqiring» belgisi bilan', () =
   assert.ok(/if \(o\.viaTaxi\) \{[\s\S]*taxi-delivery-notice[\s\S]*Taksi chaqiring/.test(s));
   assert.ok(s.indexOf('o.viaTaxi') < s.indexOf('o.selfDelivery'), 'taksi tekshiruvi selfDelivery’dan oldin');
 });
+
+test('yozuvni ko‘rsatish/yashirish tanlovi formada bor va serverga yuboriladi', () => {
+  const src = readFileSync(new URL('../src/pages/admin/TaxiDeliveryPage.jsx', import.meta.url), 'utf8');
+  assert.ok(/taxi-notice-toggle/.test(src));
+  assert.ok(/showNotice: !!d\.showNotice/.test(src));
+  assert.ok(/showNotice: r\.showNotice !== false/.test(src));   // eski qoida (maydon yo'q) — ko'rsatiladi
+});
