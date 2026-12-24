@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi } from '@/api';
+import {
+  prepareIcon, previewData, masterToPng, masterFromBytes, platformPreviews, buildIosPack, buildAndroidPack, saveBytes, edgeColor, toHex,
+} from '@/lib/appIconAssets';
 
 /*
  * ═══════════════════════════════════════════════════════════
@@ -46,7 +49,7 @@ export function AppIconsPage() {
   // Har bir o'zgarish: server to'liq holatni qaytaradi (jadval, bugungi ikonka) — sahifa doim server bilan bir xil
   const run = useCallback(async (fn, okText) => {
     setBusy(true); setMsg(null);
-    try { setD(await fn()); if (okText) setMsg({ text: okText }); return true; } catch (e) { setMsg({ err: true, text: e.message }); return false; } finally { setBusy(false); }
+    try { setD(await fn()); if (okText) setMsg({ text: okText }); return true; } catch (e) { if (e.fresh) setD(e.fresh); setMsg({ err: true, text: e.message }); return false; } finally { setBusy(false); }
   }, []);
 
   const byKey = useMemo(() => Object.fromEntries((d?.themes || []).map((t) => [t.key, t])), [d]);
@@ -266,60 +269,147 @@ function TimelineCard({ d, byKey }) {
   );
 }
 
-/** Rasmni brauzerda 256×256 webp qiladi (server ~100 KB so'rov chegarasi; ikonka uchun yetarli) */
-function toIconData(file) {
-  return new Promise((resolve, reject) => {
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { reject(new Error('PNG, JPEG yoki WebP rasm tanlang')); return; }
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const s = 256; const c = document.createElement('canvas'); c.width = s; c.height = s;
-      const ctx = c.getContext('2d');
-      const k = Math.max(s / img.width, s / img.height); const w = img.width * k; const h = img.height * k;
-      ctx.drawImage(img, (s - w) / 2, (s - h) / 2, w, h);
-      URL.revokeObjectURL(url);
-      let out = c.toDataURL('image/webp', 0.86);
-      if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
-      resolve(out);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Rasmni o‘qib bo‘lmadi')); };
-    img.src = url;
-  });
+const PACK_NOTE = 'Istalgan rasm yuklang — o‘zi kvadratga kesiladi va iOS hamda Android talablariga mos alohida paketlarga (.zip) yig‘iladi.';
+
+/** iOS (alfasiz, yumaloq maska) va Android (adaptive, doira) ko'rinishi + paketni yuklab olish tugmalari */
+function PackPanel({ pv, bg, onBg, hasAlpha, warnings = [], keyName, onPack, packBusy }) {
+  return (
+    <div className="space-y-2.5 rounded-xl bg-surface p-3 ring-1 ring-line" data-testid="icon-pack">
+      <div className="flex items-start gap-4">
+        <figure className="text-center">
+          <img src={pv.ios} alt="" width={64} height={64} className="h-16 w-16 rounded-[22.37%] shadow-sm ring-1 ring-black/5" />
+          <figcaption className="mt-1 text-[11px] font-semibold text-ink">iOS</figcaption>
+          <div className="text-[10px] leading-tight text-muted">1024 · alfasiz</div>
+        </figure>
+        <figure className="text-center">
+          <img src={pv.android} alt="" width={64} height={64} className="h-16 w-16 rounded-full shadow-sm ring-1 ring-black/5" />
+          <figcaption className="mt-1 text-[11px] font-semibold text-ink">Android</figcaption>
+          <div className="text-[10px] leading-tight text-muted">adaptive · 512</div>
+        </figure>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!keyName || !!packBusy} onClick={() => onPack('ios')} className="rounded-lg bg-canvas px-3 py-2 text-xs font-semibold text-ink ring-1 ring-line disabled:opacity-50">
+              <i className="ti ti-brand-apple" /> {packBusy === 'ios' ? 'Tayyorlanmoqda…' : 'iOS paketi (.zip)'}
+            </button>
+            <button type="button" disabled={!keyName || !!packBusy} onClick={() => onPack('android')} className="rounded-lg bg-canvas px-3 py-2 text-xs font-semibold text-ink ring-1 ring-line disabled:opacity-50">
+              <i className="ti ti-brand-android" /> {packBusy === 'android' ? 'Tayyorlanmoqda…' : 'Android paketi (.zip)'}
+            </button>
+          </div>
+          {!keyName && <p className="text-[11px] text-muted">Paket nomlari uchun avval kalitni yozing.</p>}
+        </div>
+      </div>
+      {hasAlpha && (
+        <label className="flex items-center gap-2 text-[11px] text-muted">
+          iOS / Android fon rangi
+          <input type="color" value={bg} onChange={(e) => onBg(e.target.value.toUpperCase())} className="h-7 w-10 cursor-pointer rounded border border-line bg-transparent p-0.5" />
+          <span className="font-mono">{bg}</span>
+        </label>
+      )}
+      {warnings.map((w) => <p key={w} className="text-[11px] leading-snug text-amber-700">⚠ {w}</p>)}
+    </div>
+  );
 }
 
 function ThemesCard({ d, busy, run }) {
   const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ key: '', name: '', image: '' });
+  const [f, setF] = useState({ key: '', name: '' });
+  const [prep, setPrep] = useState(null);       // { master (canvas 1024), info }
+  const [bg, setBg] = useState('');             // '' = rasm chetidan avtomatik
+  const [working, setWorking] = useState(false);
+  const [packBusy, setPackBusy] = useState('');
   const [fileErr, setFileErr] = useState('');
+  const bgEff = bg || prep?.info.bg || '#FFFFFF';
+  const pv = useMemo(() => (prep ? platformPreviews(prep.master, bgEff) : null), [prep, bgEff]);
+
+  const load = async (file) => {
+    setFileErr(''); setWorking(true);
+    try { return await prepareIcon(file); } catch (x) { setFileErr(x.message); return null; } finally { setWorking(false); }
+  };
   const pick = async (e) => {
     const file = e.target.files?.[0]; e.target.value = '';
     if (!file) return;
-    setFileErr('');
-    try { const image = await toIconData(file); setF((s) => ({ ...s, image })); } catch (x) { setFileErr(x.message); }
+    const p = await load(file);
+    if (p) { setPrep(p); setBg(''); }
+  };
+  const reset = () => { setAdding(false); setF({ key: '', name: '' }); setPrep(null); setBg(''); setFileErr(''); };
+
+  // Yangi ikonka: kichik ko'rinish (JSON) + asl 1024 PNG (xom bayt) — katta so'rov JSON limitiga tushmaydi
+  const uploadMaster = async (key, p) => {
+    const bytes = await masterToPng(p.master);
+    try { return await adminApi.putAppIconMaster(key, bytes); } catch (e) {
+      let fresh = null; try { fresh = await adminApi.getAppIcons(); } catch { /* jim */ }
+      const er = new Error(`Ikonka saqlandi, lekin asl rasm yuklanmadi: ${e.message}. Ro‘yxatdagi “Asl rasmni yuklash” bilan qayta urining.`); er.fresh = fresh; throw er;
+    }
   };
   const save = async () => {
-    const ok = await run(() => adminApi.createAppIconTheme({ key: f.key.trim().toLowerCase(), name: f.name, image: f.image }), 'Ikonka qo‘shildi');
-    if (ok) { setAdding(false); setF({ key: '', name: '', image: '' }); }
+    const key = f.key.trim().toLowerCase();
+    const ok = await run(async () => {
+      await adminApi.createAppIconTheme({ key, name: f.name, image: previewData(prep.master, bgEff) });
+      return uploadMaster(key, prep);
+    }, 'Ikonka qo‘shildi');
+    if (ok) reset();
   };
+  const replaceImage = async (t, e) => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    const p = await load(file); if (!p) return;
+    await run(async () => {
+      await adminApi.updateAppIconTheme(t.key, { image: previewData(p.master, p.info.bg) });
+      return uploadMaster(t.key, p);
+    }, 'Rasm yangilandi');
+  };
+
+  const download = async (kind, master, { key, name, bg: bgHex }, tag) => {
+    setPackBusy(tag); setFileErr('');
+    try {
+      const o = { key, name: name || key, bg: bgHex };
+      saveBytes(kind === 'ios' ? await buildIosPack(master, o) : await buildAndroidPack(master, o), `lokmago-${key}-${kind}.zip`);
+    } catch (x) { setFileErr(x.message || 'Paketni tayyorlab bo‘lmadi'); } finally { setPackBusy(''); }
+  };
+  const themePack = async (t, kind) => {
+    setPackBusy(`${t.key}:${kind}`); setFileErr('');
+    try {
+      const blob = await adminApi.getAppIconMaster(t.key);
+      const master = await masterFromBytes(new Uint8Array(await blob.arrayBuffer()));
+      const o = { key: t.key, name: t.name, bg: toHex(edgeColor(master)) };
+      saveBytes(kind === 'ios' ? await buildIosPack(master, o) : await buildAndroidPack(master, o), `lokmago-${t.key}-${kind}.zip`);
+    } catch (x) { setFileErr(x.message || 'Paketni tayyorlab bo‘lmadi'); } finally { setPackBusy(''); }
+  };
+
   return (
     <section className="mb-4 rounded-2xl border border-line bg-surface p-4 sm:p-5" data-testid="icon-themes">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-ink">Ikonkalar</h2>
         {!adding && <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1.5 rounded-lg bg-canvas px-3 py-1.5 text-xs font-semibold text-ink"><i className="ti ti-upload" /> Yangi ikonka</button>}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {d.themes.map((t) => (
-          <div key={t.key} className={`flex items-center gap-3 rounded-xl border border-line p-2.5 ${t.archived ? 'opacity-50' : ''}`}>
-            <Icon theme={t} size={48} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-ink">{t.name}</div>
-              <div className={`text-[11px] leading-tight ${t.builtIn ? 'text-green-700' : 'text-amber-700'}`}>{t.builtIn ? 'Ilovada bor' : 'Keyingi ilova versiyasida'}</div>
-              {t.key !== 'default' && (
-                <button type="button" disabled={busy} onClick={() => run(() => adminApi.updateAppIconTheme(t.key, { archived: !t.archived }))} className="mt-0.5 text-[11px] font-semibold text-muted underline-offset-2 hover:underline">
-                  {t.archived ? 'Qaytarish' : 'Arxivlash'}
-                </button>
-              )}
+          <div key={t.key} className={`rounded-xl border border-line p-2.5 ${t.archived ? 'opacity-50' : ''}`}>
+            <div className="flex items-center gap-3">
+              <Icon theme={t} size={48} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-ink">{t.name}</div>
+                <div className={`text-[11px] leading-tight ${t.builtIn ? 'text-green-700' : 'text-amber-700'}`}>{t.builtIn ? 'Ilovada bor' : 'Keyingi ilova versiyasida'}</div>
+                {t.key !== 'default' && (
+                  <button type="button" disabled={busy} onClick={() => run(() => adminApi.updateAppIconTheme(t.key, { archived: !t.archived }))} className="mt-0.5 text-[11px] font-semibold text-muted underline-offset-2 hover:underline">
+                    {t.archived ? 'Qaytarish' : 'Arxivlash'}
+                  </button>
+                )}
+              </div>
             </div>
+            {!t.builtIn && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.hasMaster && ['ios', 'android'].map((k) => (
+                  <button key={k} type="button" disabled={!!packBusy} onClick={() => themePack(t, k)} className="rounded-md bg-canvas px-2.5 py-1.5 text-[11px] font-semibold text-ink ring-1 ring-line disabled:opacity-50">
+                    {packBusy === `${t.key}:${k}` ? '…' : <><i className={`ti ti-brand-${k === 'ios' ? 'apple' : 'android'}`} /> {k === 'ios' ? 'iOS' : 'Android'} (.zip)</>}
+                  </button>
+                ))}
+                <label className="cursor-pointer rounded-md bg-canvas px-2.5 py-1.5 text-[11px] font-semibold text-muted ring-1 ring-line">
+                  {t.hasMaster ? 'Rasmni almashtirish' : 'Asl rasmni yuklash'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy || working} onChange={(e) => replaceImage(t, e)} />
+                </label>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -328,7 +418,8 @@ function ThemesCard({ d, busy, run }) {
         <div className="mt-3 space-y-3 rounded-xl bg-canvas p-3 sm:p-4">
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-800">
             Telefon ikonkasi ilova ichida bo‘lishi shart (Apple/Google qoidasi). Yangi ikonka shu yerda saqlanadi va jadvalga qo‘yish mumkin,
-            lekin telefonlarda faqat u qo‘shilgan keyingi ilova versiyasidan keyin ko‘rinadi. Dasturchiga kalitni ayting: <b>{f.key || 'navruz'}</b>.
+            lekin telefonlarda faqat u qo‘shilgan keyingi ilova versiyasidan keyin ko‘rinadi. Dasturchiga kalitni ayting: <b>{f.key || 'navruz'}</b> va
+            pastdagi iOS / Android paketlarini bering.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block"><span className="mb-1 block text-xs text-muted">Nomi</span>
@@ -336,20 +427,24 @@ function ThemesCard({ d, busy, run }) {
             <label className="block"><span className="mb-1 block text-xs text-muted">Kalit (lotin, kichik harf)</span>
               <input className={FIELD} value={f.key} maxLength={24} autoCapitalize="none" onChange={(e) => setF((s) => ({ ...s, key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') }))} placeholder="navruz" /></label>
           </div>
-          <div className="flex items-center gap-3">
-            <Icon theme={f.image ? { image: f.image } : null} size={64} />
+          <div className="flex flex-wrap items-center gap-3">
             <label className="cursor-pointer rounded-xl bg-surface px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-line">
-              Rasm tanlash <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={pick} />
+              {working ? 'Tayyorlanmoqda…' : prep ? 'Boshqa rasm' : 'Rasm tanlash'} <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={working} onChange={pick} />
             </label>
-            <span className="text-[11px] text-muted">Kvadrat, 1024×1024 tavsiya</span>
+            <span className="min-w-0 flex-1 text-[11px] leading-snug text-muted">{PACK_NOTE} Eng yaxshisi — kvadrat 1024×1024.</span>
           </div>
+          {prep && pv && (
+            <PackPanel pv={pv} bg={bgEff} onBg={setBg} hasAlpha={prep.info.hasAlpha} warnings={prep.info.warnings} keyName={f.key}
+              packBusy={packBusy} onPack={(k) => download(k, prep.master, { key: f.key, name: f.name, bg: bgEff }, k)} />
+          )}
           {fileErr && <p className="text-xs text-red-600">{fileErr}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={busy || !f.image || !f.name || !f.key} onClick={save} className="rounded-xl bg-brand-400 px-5 py-2.5 text-sm font-semibold text-brand-text disabled:opacity-50">Saqlash</button>
-            <button type="button" onClick={() => setAdding(false)} className="rounded-xl bg-surface px-4 py-2.5 text-sm font-semibold text-muted ring-1 ring-line">Bekor qilish</button>
+            <button type="button" disabled={busy || working || !prep || !f.name || !f.key} onClick={save} className="rounded-xl bg-brand-400 px-5 py-2.5 text-sm font-semibold text-brand-text disabled:opacity-50">Saqlash</button>
+            <button type="button" onClick={reset} className="rounded-xl bg-surface px-4 py-2.5 text-sm font-semibold text-muted ring-1 ring-line">Bekor qilish</button>
           </div>
         </div>
       )}
+      {!adding && fileErr && <p className="mt-2 text-xs text-red-600">{fileErr}</p>}
     </section>
   );
 }

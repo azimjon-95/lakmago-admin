@@ -503,6 +503,9 @@ export const adminApi = {
   deleteAppIconSeason: (id) => apiFetch(`/admin/app-icons/seasons/${id}`, { method: 'DELETE' }),
   createAppIconTheme: (d) => apiFetch('/admin/app-icons/themes', { method: 'POST', body: JSON.stringify(d) }),
   updateAppIconTheme: (key, d) => apiFetch(`/admin/app-icons/themes/${key}`, { method: 'PATCH', body: JSON.stringify(d) }),
+  // Asl 1024×1024 PNG: xom bayt (JSON limiti 100 KB), iOS/Android paketlarini keyin qayta yig'ish uchun
+  putAppIconMaster: (key, bytes) => apiFetch(`/admin/app-icons/themes/${key}/master`, { method: 'PUT', body: bytes, headers: { 'Content-Type': 'image/png' } }),
+  getAppIconMaster: (key) => downloadFile(`/admin/app-icons/themes/${key}/master`),
   saveAppVersion: (platform, d) => apiFetch(`/admin/app-versions/${platform}`, { method: 'PUT', body: JSON.stringify(d) }),
   verifyAppVersion: (platform, d) => apiFetch(`/admin/app-versions/${platform}/verify`, { method: 'POST', body: JSON.stringify(d || {}) }),
   // Jonli kuzatuv (server services/storeWatch.js): do'kon holati, qurilmalar, qayta ko'rsatish / eslatma push'i
