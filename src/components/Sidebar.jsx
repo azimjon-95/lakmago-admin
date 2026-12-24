@@ -35,6 +35,7 @@ const adminNav = [
   // Sovg'a-bonuslar (yagona bo'lim): sovg'a/tekin yetkazish, promokod, keshbek, mijoz balansi. Sovg'a: buyurtma summasi shartdan oshsa taomga qo'shib bepul sovg'a (puli restoranga qoplanadi)
   { group: "Marketing & kontent", to: "/gift-bonuses", icon: "ti-gift", label: "Sovg‘a-bonuslar", page: "banners" },
   // Yaqin manzil minimalkasi: restorandan N km gacha — past minimal buyurtma (tanlangan restoranlarga)
+  { group: "Marketing & kontent", to: "/taxi-delivery", icon: "ti-car", label: "Taksi yetkazish", page: "taxi-delivery", adminOnly: true },
   { group: "Marketing & kontent", to: "/near-min-rules", icon: "ti-map-pin", label: "Yaqin minimalka", page: "near-min-rules", adminOnly: true },
   // Mijoz ilovasi: majburiy yangilash, do'kon havolalari, buyurtmalar qayerdan (iOS/Android/Telegram/sayt)
   { group: "Marketing & kontent", to: "/app-settings", icon: "ti-device-mobile", label: "Mijoz ilovasi", page: "app-settings", adminOnly: true },

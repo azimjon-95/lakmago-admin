@@ -17,6 +17,7 @@
     "test:district-scope": "node --test tests/districtScope.test.mjs",
     "test:bot-campaign": "node tests/botCampaign.test.mjs",
     "test:app-update-live": "node tests/appUpdateLive.test.mjs",
+    "test:taxi-page": "node --test tests/taxiDeliveryPage.test.mjs",
     "test:app-icon-assets": "node --test tests/appIconAssets.test.mjs"
   },
   "dependencies": {

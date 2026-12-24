@@ -1,6 +1,7 @@
 import { useEffect, lazy, Suspense } from 'react';
 import { MarketCategoriesPage } from './pages/admin/MarketCategoriesPage';
 import { NearMinRulesPage } from './pages/admin/NearMinRulesPage';
+import { TaxiDeliveryPage } from './pages/admin/TaxiDeliveryPage';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/store/auth';
 import { Sidebar } from '@/components/Sidebar';
@@ -214,6 +215,7 @@ function AdminRoutes() {
         <Route path="/catalog" element={<Guarded page="catalog"><CatalogPage /></Guarded>} />
         <Route path="/market-categories" element={<AdminOnly><MarketCategoriesPage /></AdminOnly>} />
         <Route path="/near-min-rules" element={<AdminOnly><NearMinRulesPage /></AdminOnly>} />
+        <Route path="/taxi-delivery" element={<AdminOnly><TaxiDeliveryPage /></AdminOnly>} />
         <Route path="/promo-admin" element={<Guarded page="marketing"><PromoAdminPage /></Guarded>} />
         <Route path="/dine-in-admin" element={<Guarded page="dinein"><DineInAdminPage /></Guarded>} />
         <Route path="/morning-checks" element={<Guarded page="restaurants"><MorningChecksPage /></Guarded>} />
