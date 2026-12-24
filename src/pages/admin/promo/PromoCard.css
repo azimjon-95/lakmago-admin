@@ -232,15 +232,15 @@ button.pm-coverbtn:active .pm-cover { transform: scale(0.99); }
 .pm-md-pic:has(.pm-md-empty) { aspect-ratio: 4 / 3; }
 .pm-md-pic img { display: block; width: 100%; height: auto; pointer-events: none; }
 .pm-md-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a8f84; font: 700 clamp(10px, 4cqw, 15px)/1 'Inter', system-ui, sans-serif; }
-.pm-md-body { position: relative; z-index: 1; margin-top: -7cqw; padding: 5.5cqw 5.5cqw 5.5cqw; text-align: center; background: #fff; border-radius: 6cqw 6cqw 0 0; box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, 0.28); }
-.pm-md-title { margin: 0; color: #151515; font: 900 clamp(14px, 6.6cqw, 28px)/1.12 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.pm-md-body { position: relative; z-index: 1; margin-top: -6cqw; padding: 4.2cqw 5cqw 4.4cqw; text-align: center; background: #fff; border-radius: 6cqw 6cqw 0 0; box-shadow: 0 -6px 18px -10px rgba(0, 0, 0, 0.28); }
+.pm-md-title { margin: 0; color: #151515; font: 900 clamp(14px, 5.6cqw, 26px)/1.12 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
 .pm-md-title .pm-acc { color: #E5560E; }
-.pm-md-text { margin: 2.4cqw auto 0; max-width: 40ch; color: #6B6F76; font: 500 clamp(10.5px, 4cqw, 16px)/1.38 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
-.pm-md-btns { display: flex; gap: 2.6cqw; margin-top: 5cqw; }
+.pm-md-text { margin: 1.6cqw auto 0; max-width: 40ch; color: #6B6F76; font: 500 clamp(10px, 3.5cqw, 15px)/1.34 'Inter', system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; white-space: pre-line; }
+.pm-md-btns { display: flex; gap: 2.4cqw; margin-top: 3.6cqw; }
 .pm-md-btn {
-  flex: 1 1 0; min-width: 0; min-height: 13cqw; margin: 0; padding: 1.6cqw 3.2cqw; border: 0; border-radius: 4.4cqw; cursor: pointer;
+  flex: 1 1 0; min-width: 0; min-height: 11.4cqw; margin: 0; padding: 1.4cqw 3cqw; border: 0; border-radius: 4cqw; cursor: pointer;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 800 clamp(11px, 4.5cqw, 17px)/1.15 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
+  font: 800 clamp(11px, 4.1cqw, 16px)/1.15 'Inter Tight', 'Inter', system-ui, sans-serif; letter-spacing: 0.005em;
   -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, filter 0.15s ease;
 }
 .pm-md-btn > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
