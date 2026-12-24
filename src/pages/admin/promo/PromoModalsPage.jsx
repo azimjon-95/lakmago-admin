@@ -425,10 +425,10 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                     onChange={set('imageUrl')}
                     folder="banners"
                     label={imageOnly ? 'Rasm — butun oynani qoplaydi' : mediaT ? 'Rasm — oynaning yuqori qismi' : 'Rasm (shaffof PNG eng chiroyli chiqadi)'}
-                    aspect={imageOnly ? '2/3' : mediaT ? '4/3' : '1/1'}
+                    aspect={imageOnly ? '2/3' : mediaT ? '3/4' : '1/1'}
                   />
                   <p className="mt-1.5 text-[11px] leading-snug text-muted">
-                    {mediaT ? 'Tavsiya: 4:3 nisbat (masalan 1200×900). Rasm oynaning yuqorisini chetdan-chetgacha to‘ldiradi; boshqacha bo‘lsa chetlari kesiladi.' : imageOnly ? 'Tavsiya: 2:3 nisbat (masalan 1080×1620). Boshqacha bo‘lsa chetlari kesiladi. Matn va ramka ko‘rsatilmaydi — yozuvlarni rasmning o‘ziga joylang.' : 'Rasm bo‘sh bo‘lsa, idish belgisi ko‘rinadi.'}
+                    {mediaT ? 'Tavsiya: 3:4 nisbat (masalan 1200×1600). Rasm butun oynani to‘ldiradi, pastki ~30% qismini matn bloki yopadi — muhim joylarni yuqoriga qo‘ying. Boshqacha bo‘lsa chetlari kesiladi.' : imageOnly ? 'Tavsiya: 2:3 nisbat (masalan 1080×1620). Boshqacha bo‘lsa chetlari kesiladi. Matn va ramka ko‘rsatilmaydi — yozuvlarni rasmning o‘ziga joylang.' : 'Rasm bo‘sh bo‘lsa, idish belgisi ko‘rinadi.'}
                   </p>
                 </div>
               </div>
