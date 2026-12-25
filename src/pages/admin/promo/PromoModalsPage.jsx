@@ -247,6 +247,59 @@ function IconBtn({ icon, label, onClick, disabled, danger }) {
 const STEPS = [['design', 'Dizayn'], ['text', 'Matn'], ['setup', 'Sozlama']];
 const FIELD = 'inp !w-full min-w-0 max-w-full !text-base sm:!text-sm';
 
+/*
+ * Tugma uchun RESTORAN tanlash: tanlansa havola `/restaurant/<id>` bo'ladi — mijoz tugmani bossa ilova shu restoran sahifasiga o'tadi
+ * (server cleanLink va mijoz openLink ichki yo'lni qo'llab-quvvatlaydi, serverda o'zgarish kerak emas). Restoran nomi faqat shu oynada
+ * ko'rinadi, saqlanmaydi.
+ */
+const REST_LINK = /^\/restaurant\/([a-f0-9]{24})$/i;
+export function RestaurantPick({ link, name, onPick }) {
+  const current = REST_LINK.exec((link || '').trim());
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (!open) return undefined;
+    const term = q.trim();
+    if (term.length < 2) { setList(null); setErr(''); return undefined; }
+    let alive = true;
+    setList('loading'); setErr('');
+    const t = setTimeout(() => {
+      adminApi.getPromoRestaurants(term)
+        .then((r) => { if (alive) setList(Array.isArray(r) ? r.slice(0, 20) : []); })
+        .catch((e) => { if (alive) { setList([]); setErr(e?.message || 'Qidirib bo‘lmadi'); } });
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [q, open]);
+  return (
+    <div className="min-w-0 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setOpen((v) => !v)} data-testid="promo-btn-restaurant"
+          className={`rounded-full border px-3 py-1.5 text-xs font-medium ${current ? 'border-brand-400 bg-brand-400/10 text-ink' : 'border-line text-muted'}`}>
+          <i className="ti ti-building-store mr-1" />{current ? 'Restoran tanlangan — almashtirish' : 'Restoran tanlash'}
+        </button>
+        {current && <span className="min-w-0 truncate text-xs text-ink">{name || `Restoran …${current[1].slice(-6)}`} sahifasi ochiladi</span>}
+      </div>
+      {open && (
+        <div className="space-y-2 rounded-xl border border-line p-2">
+          <input className={FIELD} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Restoran nomi yoki telefoni (kamida 2 harf)" autoFocus />
+          {list === 'loading' && <p className="px-1 text-xs text-muted">Qidirilmoqda…</p>}
+          {err && <p className="px-1 text-xs text-red-600">{err}</p>}
+          {Array.isArray(list) && !list.length && !err && <p className="px-1 text-xs text-muted">Hech narsa topilmadi</p>}
+          {Array.isArray(list) && list.map((r) => (
+            <button key={r._id} type="button" onClick={() => { onPick(r); setOpen(false); setQ(''); setList(null); }}
+              className="block w-full min-w-0 rounded-lg px-2 py-2 text-left active:bg-canvas">
+              <span className="block truncate text-sm font-semibold text-ink">{r.name}</span>
+              {r.address ? <span className="block truncate text-[11px] text-muted">{r.address}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Editor({ initial, activeCount, onClose, onSaved }) {
   const isNew = !initial.id;
   const [f, setF] = useState({ ...EMPTY, ...initial });
@@ -530,6 +583,8 @@ function Editor({ initial, activeCount, onClose, onSaved }) {
                               <button key={v} type="button" onClick={() => setBtn(i, 'link', v)} className={`rounded-full border px-3 py-1.5 text-xs font-medium ${b.link === v ? 'border-brand-400 bg-brand-400/10 text-ink' : 'border-line text-muted'}`}>{l}</button>
                             ))}
                           </div>
+                          <RestaurantPick link={b.link} name={b.rname}
+                            onPick={(r) => { setBtn(i, 'link', `/restaurant/${r._id}`); setBtn(i, 'rname', r.name); if (!(b.label || '').trim()) setBtn(i, 'label', String(r.name || '').slice(0, BTN.label)); }} />
                         </div>
                       );
                     })}
