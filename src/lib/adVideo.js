@@ -1,9 +1,10 @@
 /*
  * Reklama videosi — mijoz tomonidagi tekshiruv.
  * Server (middleware/adUpload.js) baribir qayta tekshiradi; bu yerda maqsad —
- * 50 MB ni yuklab, keyin rad etilishini kutmaslik.
+ * 100 MB ni yuklab, keyin rad etilishini kutmaslik.
  */
-export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;   // Telegram Bot API sendVideo chegarasi
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;  // yuklash chegarasi (server bilan bir xil)
+export const TG_VIDEO_BYTES = 50 * 1024 * 1024;    // Telegram chegarasi: bundan kattasi serverda siqiladi
 export const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
 const EXT_TYPE = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 

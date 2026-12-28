@@ -1,3 +1,4 @@
+import { TG_VIDEO_BYTES } from '../lib/adVideo.js';
 import { resilientFetch } from '@/lib/resilientFetch';
 // LokmaGo panel — markaziy API klienti (admin + restoran uchun umumiy)
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
@@ -416,7 +417,26 @@ export async function uploadVideoChunked(file, {
     signal?.removeEventListener('abort', onOuter);
   }
   onProgress?.(1);
+  // Telegram 50 MB dan kattasini olmaydi — server siqib bo'lguncha kutamiz (faqat reklama videosi)
+  if (what === 'video' && file.size > TG_VIDEO_BYTES) await waitForVideo(`${basePath}/${uploadId}/prepare`, signal);
   return uploadId;
+}
+
+async function waitForVideo(path, signal) {
+  const until = Date.now() + 20 * 60_000;
+  let misses = 0;
+  while (Date.now() < until) {
+    try {
+      const r = await apiFetch(path, { method: 'POST', body: '{}' });
+      if (r?.state === 'ready') return;
+      misses = 0;
+    } catch (e) {
+      // Server aniq rad etdi (siqilmadi/topilmadi) — darhol ko'rsatiladi; bir lahzalik tarmoq xatosi — qayta so'raladi
+      if (['COMPRESS_FAILED', 'UPLOAD_NOT_FOUND', 'UPLOAD_INCOMPLETE'].includes(e.data?.code) || (misses += 1) > 5) throw e;
+    }
+    await sleep(3000, signal);
+  }
+  throw new Error('Videoni siqish juda uzoq davom etdi. Kichikroq video yuboring.');
 }
 
 /** Restoran Android ilovasi (APK) — bo'laklab yuklash; uploadId qaytaradi (server: controllers/appRelease.js) */

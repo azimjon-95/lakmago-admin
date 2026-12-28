@@ -218,7 +218,7 @@ export function BotCampaignComposer({ audience, onClose, onCreated }) {
 
             {kind === 'video' && (
               <div>
-                <VideoPicker value={videoFile} onChange={(f) => { setVideoFile(f); }} disabled={sending} label="Video (MP4, MOV, WEBM — 50 MB gacha)" />
+                <VideoPicker value={videoFile} onChange={(f) => { setVideoFile(f); }} disabled={sending} label="Video (MP4, MOV, WEBM — 100 MB gacha)" />
                 {videoRef?.file === videoFile && videoRef?.fileId && (
                   <p className="text-[11px] text-green-700 mt-1.5"><i className="ti ti-check" /> Video Telegramga yuklangan — hammaga yuborishda qayta yuklanmaydi</p>
                 )}

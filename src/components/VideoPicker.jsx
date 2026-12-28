@@ -82,6 +82,7 @@ export function VideoPicker({ value, onChange, disabled = false, label = 'Video 
           <i className="ti ti-video-plus text-3xl" />
           <span className="text-sm">Video tanlash</span>
           <span className="text-[11px]">MP4, MOV, WEBM — {MAX_VIDEO_BYTES / 1024 / 1024} MB gacha</span>
+          <span className="text-[11px]">50 MB dan kattasi yuborishda siqiladi (bir necha daqiqa)</span>
         </button>
       )}
 
