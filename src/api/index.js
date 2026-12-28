@@ -316,7 +316,7 @@ export const adminApi = {
     apiFetch(`/admin/restaurants/${id}/password`, { method: 'PATCH', body: JSON.stringify({ password }) }),
   deleteRestaurant: (id) => apiFetch(`/admin/restaurants/${id}`, { method: 'DELETE' }),
   getOrders: (status) => apiFetch(`/admin/orders${status ? `?status=${status}` : ''}`),
-  getUsers: () => apiFetch('/admin/users'),
+  getUsers: (params = {}) => apiFetch(`/admin/users${toQuery(params)}`),
 
   // Komissiya sozlamasi
   // ===== Umumiy katalog =====
@@ -401,6 +401,7 @@ export const adminApi = {
 
   // Kuryer akkauntlari (mobil ilova, login/parol)
   getCourierAccounts: () => apiFetch('/admin/courier-accounts'),
+  removeCourierAccount: (id) => apiFetch(`/admin/courier-accounts/${id}`, { method: 'DELETE' }),
   createCourierAccount: (data) => apiFetch('/admin/courier-accounts', { method: 'POST', body: JSON.stringify(data) }),
   updateCourierAccount: (id, data) => apiFetch(`/admin/courier-accounts/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
 

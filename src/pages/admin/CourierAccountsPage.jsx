@@ -148,6 +148,16 @@ function CourierList({ newTick }) {
     try { await adminApi.updateCourierAccount(c.id, { isActive: !c.isActive }); load(); } catch (e) { setError(errText(e)); }
   };
 
+  const remove = async (c) => {
+    const ok = await confirm({ title: 'Kuryer akkaunti o‘chirilsinmi?', content: `${c.name} (@${c.login}) ro‘yxatdan yo‘qoladi va ilovaga kira olmaydi. Qaytarib bo‘lmaydi. Buyurtma va Kassa tarixi saqlanadi.`, tone: 'danger', okText: 'O‘chirish' });
+    if (!ok) return;
+    try {
+      await adminApi.removeCourierAccount(c.id);
+      setSaved(`${c.name} o‘chirildi`);
+      load();
+    } catch (e) { await confirm({ title: 'O‘chirib bo‘lmadi', content: errText(e), okText: 'Tushunarli' }); }
+  };
+
   if (!data) return <div className="space-y-3"><div className="grid grid-cols-2 gap-2.5"><Skeleton className="h-24" /><Skeleton className="h-24" /></div><Skeleton className="h-44" /><Skeleton className="h-44" /></div>;
 
   const filters = [['all', 'Hammasi', stats.total], ['shift', 'Smenada', stats.onShift], ['blocked', 'Bloklangan', stats.blocked]];
@@ -189,7 +199,7 @@ function CourierList({ newTick }) {
         <EmptyState icon="ti-search" title="Hech narsa topilmadi" text="Qidiruv yoki filtrni o‘zgartiring." action={<Btn onClick={() => { setQ(''); setFilter('all'); }}>Tozalash</Btn>} />
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {shown.map((c) => <CourierCard key={c.id} c={c} st={ds ? (byId.get(c.id) || EMPTY_ST) : null} periodLabel={PERIOD_LABEL[period]} districts={districts} onEdit={() => setEditing(c)} onPay={() => setPayOf(c)} onLedger={() => setLedgerOf(c)} onToggle={() => toggle(c)} />)}
+          {shown.map((c) => <CourierCard key={c.id} c={c} st={ds ? (byId.get(c.id) || EMPTY_ST) : null} periodLabel={PERIOD_LABEL[period]} districts={districts} onEdit={() => setEditing(c)} onPay={() => setPayOf(c)} onLedger={() => setLedgerOf(c)} onToggle={() => toggle(c)} onDelete={() => remove(c)} />)}
         </div>
       )}
 
@@ -217,7 +227,7 @@ function periodRange(p) {
   return [day(0), day(0)];
 }
 
-function CourierCard({ c, st, periodLabel, districts, onEdit, onToggle, onPay, onLedger }) {
+function CourierCard({ c, st, periodLabel, districts, onEdit, onToggle, onPay, onLedger, onDelete }) {
   const isAdmin = useAuth((s) => s.user?.role === 'admin');
   const online = c.onShift && c.isActive;
   const veh = VEHICLES[c.vehicle];
@@ -287,6 +297,11 @@ function CourierCard({ c, st, periodLabel, districts, onEdit, onToggle, onPay, o
         <Btn icon="ti-pencil" onClick={onEdit} className="px-2 text-[14px]">Tahrir</Btn>
         <Btn tone={c.isActive ? 'danger' : 'success'} icon={c.isActive ? 'ti-lock' : 'ti-lock-open'} onClick={onToggle} className="px-2 text-[14px]">{c.isActive ? 'Blok' : 'Ochish'}</Btn>
       </div>
+      {isAdmin && (
+        <button type="button" onClick={onDelete} className="cs-tap mt-1 flex h-10 w-full items-center justify-center gap-1.5 text-[13px] font-medium text-red-600">
+          <i className="ti ti-trash text-base" />Akkauntni o‘chirish
+        </button>
+      )}
     </article>
   );
 }

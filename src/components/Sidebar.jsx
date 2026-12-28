@@ -29,6 +29,8 @@ const adminNav = [
   { group: "Moliya", to: "/billing", icon: "ti-report-money", label: "Moliya", page: "billing" },
 
   // ── MARKETING & KONTENT ──
+  // Mijoz qidirish va keshbek berish
+  { group: "Marketing & kontent", to: "/users", icon: "ti-users", label: "Mijozlar", page: "settings", adminOnly: true },
   { group: "Marketing & kontent", to: "/banners", icon: "ti-photo", label: "Bannerlar", page: "banners" },
   // Mijoz ilovasi ochilganda chiqadigan reklama oynalari (navbat bilan, kuniga bir marta)
   { group: "Marketing & kontent", to: "/promo-modals", icon: "ti-sparkles", label: "Reklama oynalari", page: "banners" },

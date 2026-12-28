@@ -36,7 +36,7 @@ export function WalletsTab({ isAdmin }) {
     <div className="mt-3">
       <div className="relative">
         <i className="ti ti-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input className={`${inputCls} pl-9`} placeholder="Telefon yoki ism" value={qLive} onChange={(e) => onSearch(e.target.value)} aria-label="Mijoz qidirish" />
+        <input className={`${inputCls} pl-9`} placeholder="Telefon, @username yoki ism" value={qLive} onChange={(e) => onSearch(e.target.value)} aria-label="Mijoz qidirish" />
       </div>
       <p className="mt-1.5 text-[11.5px] text-muted">{q ? 'Qidiruv natijasi (balansi 0 bo‘lganlar ham)' : 'Balansi bor mijozlar — eng kattasidan'}</p>
       <ErrorBox err={err} onRetry={load} />
@@ -62,7 +62,10 @@ export function WalletsTab({ isAdmin }) {
   );
 }
 
-function WalletDetail({ user, isAdmin, onBack }) {
+export function WalletDetail({ user, isAdmin, onBack }) {
+  const [walletOff, setWalletOff] = useState(false);
+  const [sent, setSent] = useState('');
+  useEffect(() => { adminApi.bonusSettings().then((s) => setWalletOff(!s.walletEnabled)).catch(() => {}); }, []);
   const [balance, setBalance] = useState(user.balance);
   const [dir, setDir] = useState(1);
   const [amount, setAmount] = useState(0);
@@ -74,16 +77,20 @@ function WalletDetail({ user, isAdmin, onBack }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    setErr(null);
+    setErr(null); setSent('');
     if (!(amount > 0)) return setErr('Summani kiriting');
     if (reason.trim().length < 3) return setErr('Sababini yozing');
     if (dir < 0 && amount > balance) return setErr('Balansdan ko‘p kamaytirib bo‘lmaydi');
-    if (!await confirm({ title: `${dir > 0 ? '+' : '−'}${som(amount)} so‘m`, content: `${user.name || 'Mijoz'} balansi: ${som(balance)} → ${som(balance + dir * amount)} so‘m. Sabab: ${reason.trim()}`, okText: 'Tasdiqlash' })) return;
+    if (!await confirm({ title: `${dir > 0 ? '+' : '−'}${som(amount)} so‘m`, content: `${user.name || 'Mijoz'} balansi: ${som(balance)} → ${som(balance + dir * amount)} so‘m. Sabab: ${reason.trim()}${dir > 0 ? '. Mijozga xabar boradi.' : ''}`, okText: 'Tasdiqlash' })) return;
     setBusy(true);
     try {
       const r = await adminApi.adjustBonus({ userId: user.id, amount: dir * amount, reason: reason.trim(), requestId: reqId.current });
       setBalance(r.balance); setAmount(0); setReason(''); setReloadKey((k) => k + 1);
       reqId.current = newRequestId();
+      if (r.notified) {
+        const via = [r.notified.push > 0 && 'ilova bildirishnomasi', r.notified.telegram && 'Telegram bot'].filter(Boolean).join(' va ');
+        setSent(via ? `Keshbek qo‘shildi. Xabar yuborildi: ${via}.` : 'Keshbek qo‘shildi, lekin xabar yetmadi: mijozda bildirishnoma yoqilmagan va botga yozib bo‘lmadi.');
+      }
     } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
 
@@ -93,10 +100,13 @@ function WalletDetail({ user, isAdmin, onBack }) {
         <button type="button" onClick={onBack} aria-label="Orqaga" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line text-ink"><i className="ti ti-arrow-left text-lg" /></button>
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold text-ink">{user.name || 'Mijoz'}</div>
-          <div className="truncate text-[12px] tabular-nums text-muted">{user.phone || '—'}</div>
+          <div className="truncate text-[12px] tabular-nums text-muted">{[user.phone, user.username && `@${user.username}`].filter(Boolean).join(', ') || '—'}</div>
         </div>
         <div className="flex-none text-right"><div className="text-[11px] text-muted">Balans</div><div className="text-lg font-bold tabular-nums text-ink">{som(balance)}</div></div>
       </div>
+
+      {walletOff && <div role="alert" className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-800">Balansdan to‘lash hozir o‘chiq: mijoz bu keshbekni ishlata olmaydi. «Sovg‘a-bonuslar» bo‘limidagi sozlamadan yoqing.</div>}
+      {sent && <div role="status" className="mt-3 rounded-xl bg-green-50 px-3 py-2.5 text-sm text-green-800">{sent}</div>}
 
       {isAdmin && (
         <form onSubmit={submit} className="mt-3 grid gap-3 rounded-2xl border border-line bg-surface p-3.5">
