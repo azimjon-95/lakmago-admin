@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { adminApi } from '@/api';
 import { confirm } from '@/components/ui/confirm';
 import { useAuth } from '@/store/auth';
-import { DistrictPicker } from '@/components/delivery/DistrictPicker';
+import { CoveragePicker, coverageSummary } from '@/components/delivery/CoveragePicker';
 import { CourierLiveMap } from '@/components/delivery/CourierLiveMap';
 import { useDistricts, districtName, som } from '@/components/delivery/districts';
 import { usePolling } from '@/components/delivery/usePolling';
@@ -17,7 +17,7 @@ import {
  * gorizontal tablar, suzuvchi «+» tugma; kompyuterda shu komponentlar kengayadi.
  *
  *  Kuryerlar   — ro'yxat, qidiruv, holat; davr bo'yicha nechta yetkazdi va yetkazish pullari (naqd — kuryerda, karta — LokmaGo'da);
- *                akkaunt yaratish (login/parol), ish tumanlari. Kartada qarz/balans KO'RSATILMAYDI; pul hisobi «Kassa» oynasida, ALOHIDA ikki raqam: yetkazish puli (LokmaGo'ga topshiriladi) va kuryer haqi (LokmaGo to'laydi) (egasi, 2026-12-18).
+ *                akkaunt yaratish (login/parol), restoran va tuman biriktirish (yagona joy). Kartada qarz/balans KO'RSATILMAYDI; pul hisobi «Kassa» oynasida, ALOHIDA ikki raqam: yetkazish puli (LokmaGo'ga topshiriladi) va kuryer haqi (LokmaGo to'laydi) (egasi, 2026-12-18).
  *  Jonli       — smenadagi kuryerlar xaritada: qayerda, qaysi taomni qayerdan qayerga olib ketyapti.
  *  Quti        — olinmagan buyurtmalar; admin qo'lda kuryerga beradi yoki qaytaradi.
  *  Nazorat     — shubhali voqealar (uzoqdan «oldim/topshirdim», joylashuvsiz) va buyurtma izi.
@@ -104,6 +104,7 @@ function CourierList({ newTick }) {
   const [ledgerOf, setLedgerOf] = useState(null);
   const [period, setPeriod] = useState('today');
   const [ds, setDs] = useState(null);                       // yetkazish statistikasi (davr bo'yicha)
+  const [saved, setSaved] = useState('');
 
   const load = useCallback(async () => {
     try { setData(await adminApi.getCourierAccounts()); setError(''); } catch (e) { setError(errText(e)); setData((d) => d || { couriers: [] }); }
@@ -153,6 +154,7 @@ function CourierList({ newTick }) {
   return (
     <>
       {error && <div className="mb-3"><Banner>{error}</Banner></div>}
+      {saved && <div className="mb-3"><Banner tone="green">{saved}</Banner></div>}
       <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1" role="group" aria-label="Davr">
         {PERIODS.map(([id, label]) => (
           <button key={id} onClick={() => setPeriod(id)} aria-pressed={period === id}
@@ -191,7 +193,12 @@ function CourierList({ newTick }) {
         </div>
       )}
 
-      {editing !== undefined && <CourierForm courier={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
+      {editing !== undefined && <CourierForm courier={editing} couriers={list} onClose={() => setEditing(undefined)} onSaved={(r) => {
+        setEditing(undefined);
+        const sw = r?.switched;
+        setSaved([sw?.toLokma ? `${sw.toLokma} ta restoran LokmaGo kuryeriga o‘tdi` : '', sw?.toOwn ? `${sw.toOwn} ta restoran o‘z kuryeriga qaytdi` : ''].filter(Boolean).join(' · '));
+        load();
+      }} />}
       {ledgerOf && <LedgerSheet courier={ledgerOf} onClose={() => { setLedgerOf(null); load(); }} />}
       {payOf && <PaySheet courier={payOf} onClose={() => setPayOf(null)} onSaved={() => { setPayOf(null); load(); }} />}
     </>
@@ -214,7 +221,7 @@ function CourierCard({ c, st, periodLabel, districts, onEdit, onToggle, onPay, o
   const isAdmin = useAuth((s) => s.user?.role === 'admin');
   const online = c.onShift && c.isActive;
   const veh = VEHICLES[c.vehicle];
-  const dList = c.workDistricts || [];
+  const dList = c.coverDistricts || [];
   const bound = c.boundRestaurants || [];
   return (
     <article className={`min-w-0 rounded-3xl border bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${c.isActive ? 'border-line' : 'border-red-200 bg-red-50/30'}`} data-testid="courier-row">
@@ -263,10 +270,10 @@ function CourierCard({ c, st, periodLabel, districts, onEdit, onToggle, onPay, o
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {dList.length === 0 && bound.length === 0
-          ? <Badge tone="amber" icon="ti-alert-triangle">Tuman tanlanmagan — buyurtma ko‘rmaydi</Badge>
+          ? <Badge tone="amber" icon="ti-alert-triangle">Restoran biriktirilmagan — zakaz kelmaydi</Badge>
           : (
             <>
-              {dList.slice(0, 3).map((d) => <Badge key={d} icon="ti-map-pin">{districtName(districts, d).replace(' tumani', '')}</Badge>)}
+              {dList.slice(0, 3).map((d) => <Badge key={d} tone="orange" icon="ti-map-pin">{districtName(districts, d).replace(' tumani', '')}: hammasi</Badge>)}
               {dList.length > 3 && <Badge>+{dList.length - 3}</Badge>}
               {bound.slice(0, 2).map((r) => <Badge key={r.id} tone="orange" icon="ti-tools-kitchen-2">{r.name}</Badge>)}
               {bound.length > 2 && <Badge tone="orange">+{bound.length - 2}</Badge>}
@@ -292,11 +299,23 @@ const genPassword = () => {
   return [...buf].map((n) => chars[n % chars.length]).join('');
 };
 
-function CourierForm({ courier, onClose, onSaved }) {
+function CourierForm({ courier, couriers, onClose, onSaved }) {
   const isNew = !courier;
+  const isAdmin = useAuth((s) => s.user?.role === 'admin');
+  // Boshlang'ich tanlov: faqat o'zgargan bo'lsa yuboriladi (ro'yxat yuklanmay qolsa biriktirish o'chib ketmasin)
+  const [initial] = useState(() => ({ d: [...(courier?.coverDistricts || [])], r: (courier?.boundRestaurants || []).map((x) => x.id) }));
+  const [coverDistricts, setCoverDistricts] = useState(initial.d);
+  const [restaurantIds, setRestaurantIds] = useState(initial.r);
+  const [restaurants, setRestaurants] = useState(null);
+  const [restError, setRestError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    adminApi.getCourierRestaurants().then((r) => alive && setRestaurants(r.restaurants || [])).catch((e) => alive && setRestError(errText(e)));
+    return () => { alive = false; };
+  }, []);
   const [f, setF] = useState({
     login: courier?.login || '', password: '', name: courier?.name || '', phone: courier?.phone || '', vehicle: courier?.vehicle || '',
-    workDistricts: courier?.workDistricts || [], debtLimitSom: courier?.debtLimitSom != null ? String(courier.debtLimitSom) : '',
+    debtLimitSom: courier?.debtLimitSom != null ? String(courier.debtLimitSom) : '',
   });
   const [show, setShow] = useState(isNew);
   const [errs, setErrs] = useState({});
@@ -313,12 +332,23 @@ function CourierForm({ courier, onClose, onSaved }) {
     setErrs(e);
     if (Object.keys(e).length) return;
     const debt = f.debtLimitSom === '' ? null : Number(f.debtLimitSom);
-    const common = { name: f.name.trim(), vehicle: f.vehicle, workDistricts: f.workDistricts, debtLimitSom: debt };
+    const changed = (a, b) => [...a].sort().join() !== [...b].sort().join();
+    const assign = isAdmin ? {
+      ...(changed(coverDistricts, initial.d) ? { coverDistricts } : {}),
+      ...(changed(restaurantIds, initial.r) ? { restaurantIds } : {}),
+    } : {};
+    const common = { name: f.name.trim(), vehicle: f.vehicle, debtLimitSom: debt, ...assign };
+    const { switching } = coverageSummary(restaurants, coverDistricts, restaurantIds);
+    if (Object.keys(assign).length && switching) {
+      const ok = await confirm({ title: `${switching} ta restoran LokmaGo’ga o‘tsinmi?`, content: 'Ularda yetkazish narxi LokmaGo tarifidan hisoblanadi (kuryer ishda bo‘lganda). Biriktirishni olib tashlasangiz, o‘z kuryeriga qaytadi.', okText: 'Saqlash' });
+      if (!ok) return;
+    }
     setSaving(true); setTop('');
     try {
-      if (isNew) await adminApi.createCourierAccount({ login: f.login.trim(), password: f.password, ...common, ...(f.phone.trim() ? { phone: f.phone.trim() } : {}) });
-      else await adminApi.updateCourierAccount(courier.id, { ...common, phone: f.phone.trim(), ...(f.password ? { password: f.password } : {}) });
-      onSaved();
+      const r = isNew
+        ? await adminApi.createCourierAccount({ login: f.login.trim(), password: f.password, ...common, ...(f.phone.trim() ? { phone: f.phone.trim() } : {}) })
+        : await adminApi.updateCourierAccount(courier.id, { ...common, phone: f.phone.trim(), ...(f.password ? { password: f.password } : {}) });
+      onSaved(r);
     } catch (err) { setTop(errText(err)); }
     setSaving(false);
   };
@@ -356,10 +386,11 @@ function CourierForm({ courier, onClose, onSaved }) {
         </div>
       </Field>
 
-      <h3 className="mb-3 mt-6 text-[12px] font-bold uppercase tracking-wider text-muted">Ish sozlamalari</h3>
-      <Field label="Ish tumanlari" hint="Kuryer ilovada o‘zi ham o‘zgartira oladi. Restoranga biriktirilgan kuryer o‘sha restoranni tumanidan qat‘i nazar oladi.">
-        <DistrictPicker multiple value={f.workDistricts} onChange={(v) => set('workDistricts', v)} />
-      </Field>
+      <h3 className="mb-3 mt-6 text-[12px] font-bold uppercase tracking-wider text-muted">Zakazlar qayerdan keladi</h3>
+      <CoveragePicker restaurants={restaurants} error={restError} coverDistricts={coverDistricts} restaurantIds={restaurantIds}
+        onDistricts={setCoverDistricts} onRestaurants={setRestaurantIds} couriers={couriers} selfId={courier?.id || ''} disabled={!isAdmin} />
+
+      <h3 className="mb-3 mt-6 text-[12px] font-bold uppercase tracking-wider text-muted">Pul</h3>
       <Field label="Naqd chegarasi" hint="Qo‘lidagi LokmaGo puli shundan oshsa — yangi naqd buyurtma ololmaydi. Bo‘sh — umumiy sozlama.">
         <MoneyInput value={f.debtLimitSom} onChange={(v) => set('debtLimitSom', v)} placeholder="umumiy" />
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">

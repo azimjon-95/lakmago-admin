@@ -13,15 +13,19 @@ export function Sheet({ title, subtitle, onClose, children, footer, tall = false
   const panel = useRef(null);
   const drag = useRef(null);
 
+  // onClose har renderda yangi bo'lishi mumkin (sahifa 15 s da yangilanadi) — effekt qayta ishlab, maydondan fokusni tortib olmasin
+  const close = useRef(onClose);
+  close.current = onClose;
+
   // Orqa sahifa skrolli qulflanadi; Esc yopadi; ochilganda oyna fokus oladi (ekran o'qiydigan dastur uchun)
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e) => { if (e.key === 'Escape') close.current?.(); };
     document.addEventListener('keydown', onKey);
     panel.current?.focus();
     return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', onKey); };
-  }, [onClose]);
+  }, []);
 
   // Sarlavhadan pastga tortib yopish (telefon): 110 px dan ortiq tortilsa yopiladi, aks holda joyiga qaytadi
   const onTouchStart = (e) => { drag.current = { y: e.touches[0].clientY, dy: 0 }; };

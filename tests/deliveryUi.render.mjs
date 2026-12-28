@@ -5,6 +5,7 @@
 import { createServer } from 'vite';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom/server.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const server = await createServer({ root: process.cwd(), server: { middlewareMode: true }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
@@ -23,7 +24,7 @@ try {
    */
   const setRole = (role) => { useAuth.setState({ user: { role } }); Object.assign(useAuth.getInitialState(), { user: { role } }); };
   const h = React.createElement;
-  const r = (C, p) => renderToString(h(C, p));
+  const r = (C, p) => renderToString(h(StaticRouter, { location: '/' }, h(C, p)));
   const base = { _id: 'o1', fulfillment: 'delivery', status: 'ready', finance: {} };
 
   // ── Buyurtma kartasi: kim yetkazadi ──
@@ -60,7 +61,26 @@ try {
   check('xodim: "faqat bosh admin" yozuvi, rejim tugmalari o‘chirilgan', html.includes('faqat bosh admin') && (html.match(/disabled=""/g) || []).length >= 3);
   setRole('admin');
   html = r(RestaurantDeliverySection, { restaurant: { ...rest, courierMode: 'own' } });
-  check('own rejimida tekin/foiz bloki ko‘rinmaydi, kuryer biriktirish bloki bor', !html.includes('Tekin yetkazish') && html.includes('data-testid="bound-couriers"') && html.includes('Biriktirilgan kuryerlar'));
+  check('own rejimida tekin/foiz bloki ko‘rinmaydi', !html.includes('Tekin yetkazish'));
+  check('restoran sozlamasida kuryer biriktirish YO‘Q, faqat kuryerlar bo‘limiga havola', !html.includes('bound-couriers') && !html.includes('Kuryerlarni saqlash') && html.includes('href="/courier-accounts"'));
+
+  // ── Kuryer formasi: zakaz qayerdan keladi ──
+  const { CoveragePicker, coverageSummary } = await server.ssrLoadModule('/src/components/delivery/CoveragePicker.jsx');
+  const list = [
+    { id: 'a', name: 'Osh markazi', district: 'pop', courierMode: 'own', couriers: ['c2'] },
+    { id: 'b', name: 'Somsa', district: 'chust', courierMode: 'lokma', couriers: [] },
+    { id: 'c', name: 'Lavash', district: 'chust', courierMode: 'own', couriers: [] },
+  ];
+  const sum = coverageSummary(list, ['pop'], ['b']);
+  check('hisob: tuman + alohida restoran = 2 ta, 1 tasi o‘tadi', sum.total === 2 && sum.switching === 1);
+  const pick = (p) => r(CoveragePicker, { restaurants: list, coverDistricts: ['pop'], restaurantIds: ['b'], onDistricts() {}, onRestaurants() {}, couriers: [{ id: 'c2', name: 'Vali' }], selfId: 'c1', ...p });
+  html = pick({});
+  check('picker: tuman orqali belgisi, boshqa kuryer ismi, o‘tish ogohlantirishi', html.includes('tuman orqali') && html.includes('Vali') && html.includes('LokmaGo kuryeriga o‘tadi') && html.includes('coverage-summary'));
+  html = pick({ coverDistricts: [], restaurantIds: [] });
+  check('picker: hech narsa — «zakaz kelmaydi»', html.includes('zakaz kelmaydi'));
+  html = pick({ disabled: true });
+  check('picker xodim uchun: faqat o‘qish', html.includes('faqat bosh admin') && !/type="checkbox"(?![^>]*disabled)/.test(html));
+  check('picker yuklanmoqda holati', pick({ restaurants: null }).includes('yuklanmoqda'));
 
   // ── Tuman tanlagich ──
   html = r(DistrictPicker, { multiple: true, value: ['pop', 'chust'], onChange() {} });

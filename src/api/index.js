@@ -427,7 +427,7 @@ export const adminApi = {
   getCourierTrack: (id, from, to) => apiFetch(`/admin/courier-accounts/${id}/track?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
   getCourierTrace: (orderId) => apiFetch(`/admin/orders/${orderId}/courier-trace`),
   getCourierEvents: (since) => apiFetch(`/admin/courier-events${since ? `?since=${encodeURIComponent(since)}` : ''}`),
-  setRestaurantCouriers: (restaurantId, courierIds) => apiFetch(`/admin/restaurants/${restaurantId}/couriers`, { method: 'PUT', body: JSON.stringify({ courierIds }) }),
+  getCourierRestaurants: () => apiFetch('/admin/courier-accounts/restaurants'),
   getCourierSettings: () => apiFetch('/admin/courier-settings'),
   updateCourierSettings: (data) => apiFetch('/admin/courier-settings', { method: 'PATCH', body: JSON.stringify(data) }),
   // Kuryerga qanday haq to'lanadi (har yetkazishdan / kunlik / oylik; haqni ko'rsatish) — FAQAT bosh admin
