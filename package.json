@@ -19,7 +19,8 @@
     "test:bot-campaign": "node tests/botCampaign.test.mjs",
     "test:app-update-live": "node tests/appUpdateLive.test.mjs",
     "test:taxi-page": "node --test tests/taxiDeliveryPage.test.mjs",
-    "test:app-icon-assets": "node --test tests/appIconAssets.test.mjs"
+    "test:app-icon-assets": "node --test tests/appIconAssets.test.mjs",
+    "test:customer-list": "node --test tests/customerList.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter-tight": "^5.3.0",

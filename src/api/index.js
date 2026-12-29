@@ -317,7 +317,6 @@ export const adminApi = {
   deleteRestaurant: (id) => apiFetch(`/admin/restaurants/${id}`, { method: 'DELETE' }),
   getOrders: (status) => apiFetch(`/admin/orders${status ? `?status=${status}` : ''}`),
   getUsers: (params = {}) => apiFetch(`/admin/users${toQuery(params)}`),
-  getUserStats: () => apiFetch('/admin/users/stats'),
 
   // Komissiya sozlamasi
   // ===== Umumiy katalog =====
