@@ -7,6 +7,7 @@ import { useAuth } from '@/store/auth';
 import { Sidebar } from '@/components/Sidebar';
 import { PullToRefresh, RefreshBoundary } from '@/components/PullToRefresh';
 import { NotificationCenter } from '@/components/NotificationCenter';
+import { ReservationAlert } from '@/components/ReservationAlert';
 import { LoginPage } from '@/pages/LoginPage';
 import { MorningCheckBanner } from '@/components/restaurant/MorningCheckBanner';
 
@@ -118,6 +119,7 @@ function Shell({ children }) {
       {/* Bildirishnoma markazi — sahifa almashsa ham yashamaydi,
           shuning uchun karkas darajasida turadi */}
       <NotificationCenter />
+      <ReservationAlert />
 
       {/* Ekranni pastga tortib yangilash (faqat mobil/touch) — ko'rsatkich sarlavha ostida */}
       <PullToRefresh />

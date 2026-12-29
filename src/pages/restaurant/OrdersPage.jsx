@@ -11,6 +11,7 @@ import { Img } from '@/components/Img';
 import { useTempFlag, useTempValue } from '@/hooks/useTempFlag';
 import { OrdersBillingTabs } from '@/components/restaurant/OrdersBillingTabs';
 import { LokmaCourierBar } from '@/components/restaurant/LokmaCourierBar';
+import { LokmaPromos } from '@/components/restaurant/LokmaPromos';
 import { DeviceFarNote } from '@/components/restaurant/DeviceFarNote';
 
 const som = (n) => (n ?? 0).toLocaleString('ru-RU').replace(/,/g, ' ');
@@ -112,7 +113,7 @@ export function RestaurantOrdersPage() {
      * hech narsa qo'shmasdi — u faqat socket butunlay
      * uzilib qolgan holat uchun kerak.
      */
-    refetchInterval: 120_000,
+    refetchInterval: () => (getSocket().connected ? 120_000 : 15_000),   // soket uzilgan (zaif internet) — tez-tez
   });
   const orders = Array.isArray(ordersRaw) ? ordersRaw : [];
 
@@ -154,6 +155,8 @@ export function RestaurantOrdersPage() {
     const onUpdate = (order) => {
       setOrders((prev) => prev.map((o) => (o._id === order._id ? { ...o, ...order } : o)));
     };
+    // Uzilish paytida kelgan buyurtmalar ulanish tiklanishi bilan ro'yxatga chiqadi (avval 2 daqiqagacha ko'rinmasdi)
+    socket.on('connect', load);
     socket.on('order:new', onNew);
     socket.on('order:update', onUpdate);
 
@@ -162,6 +165,7 @@ export function RestaurantOrdersPage() {
     // setInterval(25s) bor edi; React Query qo'shilgach ikkalasi
     // birga ishlab, so'rovlar IKKI BARAVAR ko'p ketardi.
     return () => {
+      socket.off('connect', load);
       socket.off('order:new', onNew);
       socket.off('order:update', onUpdate);
     };
@@ -262,6 +266,7 @@ export function RestaurantOrdersPage() {
         </div>
       </div>
 
+      <LokmaPromos />
       <OrdersBillingTabs />
 
       {loading ? (

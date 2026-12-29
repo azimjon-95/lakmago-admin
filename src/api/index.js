@@ -219,6 +219,8 @@ export const panelApi = {
   cancelRequest: (id, d) => apiFetch(`/panel/orders/${id}/cancel-request`, { method: 'POST', body: JSON.stringify(d) }),
 
   getReservations: () => apiFetch('/panel/reservations'),
+  getAppReservations: () => apiFetch('/panel/reservations/app'),   // ixcham: kutayotgan + tasdiqlangan
+  getLokmaPromos: () => apiFetch('/panel/lokma-promos'),          // hozirgi LokmaGo aksiyalari
   updateReservationStatus: (id, status, reason = '') =>
     apiFetch(`/panel/reservations/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, reason }) }),
 

@@ -547,10 +547,14 @@ export function startNotificationCenter() {
    * kelmasligi mumkin (proxy uzib qo'ysa). Sahifa fonda bo'lsa
    * so'rov yuborilmaydi — qaytib kelinganda darhol sinxronlanadi.
    */
+  let beat = 0;
   const interval = setInterval(() => {
+    beat += 1;
     if (document.visibilityState !== 'visible') return;
+    // Soket ishlab tursa daqiqada bir, uzilgan bo'lsa (zaif internet) har 15 soniyada
+    if (socket.connected && beat % 4 !== 0) return;
     useNotifications.getState().sync();
-  }, 60000);
+  }, 15000);
   cleanups.push(() => clearInterval(interval));
 
   on(document, 'visibilitychange', () => {

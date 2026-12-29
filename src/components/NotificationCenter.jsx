@@ -217,7 +217,7 @@ function NotificationRow({ n, onOpen, onAccept, onCancel, onMute }) {
             </span>
           </span>
           {n.body && (
-            <span className="mt-0.5 block truncate text-[12.5px] text-muted">{n.body}</span>
+            <span className="mt-0.5 block break-words text-[12.5px] text-muted">{n.body}</span>
           )}
         </span>
       </button>
