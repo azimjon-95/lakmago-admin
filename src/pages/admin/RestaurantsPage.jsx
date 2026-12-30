@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminApi } from '@/api';
+import { useAuth } from '@/store/auth';
+import { PaymentModeSheet, PAYMENT_MODES } from './PaymentModeSheet';
 import { getSocket, joinAdmin } from '@/lib/socket';
 import { KIND_LABEL } from './restaurantMeta';
 import { confirm, confirmWithReason, notify } from '@/components/ui/confirm';
@@ -35,6 +37,8 @@ export function RestaurantsPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
   const [q, setQ] = useState('');
+  const isMainAdmin = useAuth((s) => s.user?.role === 'admin');
+  const [payOpen, setPayOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   /*
@@ -300,6 +304,17 @@ export function RestaurantsPage() {
         ))}
       </div>
 
+      {isMainAdmin && (
+        <button type="button" onClick={() => setPayOpen(true)} disabled={loading} data-testid="pay-mode-open"
+          className="mb-4 flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas">
+          <i className="ti ti-wallet text-base" /> To‘lov usuli
+          {list.some((r) => r.paymentMode && r.paymentMode !== 'all') && (
+            <span className="rounded-full bg-amber-100 px-2 text-[11px] text-amber-800">{list.filter((r) => r.paymentMode && r.paymentMode !== 'all').length} tasida cheklangan</span>
+          )}
+        </button>
+      )}
+      {payOpen && <PaymentModeSheet list={list} onClose={() => setPayOpen(false)} onDone={() => { setPayOpen(false); load(true); }} />}
+
       {/* Tuman tanlash: bosilsa faqat shu tuman muassasalari chiqadi. Mobilda yon tomonga suriladi. */}
       <div className="mb-4 -mx-4 sm:mx-0" data-testid="district-bar">
         <div className="flex gap-2 overflow-x-auto px-4 sm:px-0 pb-1 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -411,6 +426,11 @@ export function RestaurantsPage() {
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 flex-none">Faol</span>
                     ) : (
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 flex-none">Yashirin</span>
+                    )}
+                    {r.paymentMode && r.paymentMode !== 'all' && (
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-medium flex-none" data-testid="pay-mode-badge">
+                        {PAYMENT_MODES.find((m) => m.id === r.paymentMode)?.title}
+                      </span>
                     )}
                     {r.manualClosed && (
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium max-w-full break-words" data-testid="closed-badge">
