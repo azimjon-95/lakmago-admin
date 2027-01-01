@@ -134,7 +134,7 @@ export function AdminMenu({ userId, domains, currentDomain, itemsOf, initials, t
           {items.some((i) => i.to === '/support') && (
             <NavLink to="/support" onClick={() => pick({ to: '/support' })} aria-label={`Xabarlar${unread ? `, ${unread} ta o‘qilmagan` : ''}`} className="press relative flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
               <i className="ti ti-bell text-[22px]" />
-              {unread > 0 && <span data-testid="bell-dot" className="absolute right-1.5 top-1 h-3 w-3 rounded-full border-2 border-[#482407] bg-[#e5282a]" />}
+              {unread > 0 && <span data-testid="bell-count" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#482407] bg-[#e5282a] px-1 text-[11px] font-bold leading-none">{unread > 99 ? '99+' : unread}</span>}
             </NavLink>
           )}
           <button type="button" onClick={close} aria-label="Yopish" data-testid="menu-close" className="press flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white"><i className="ti ti-x text-[22px]" /></button>

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CATEGORY_DEFS, loadMenuPrefs, menuCategories, moveRoute, quickItems, searchMenu } from '../src/lib/adminMenu.js';
+import { CATEGORY_DEFS, loadMenuPrefs, menuCategories, moveRoute, quickItems, searchMenu, unreadTotal } from '../src/lib/adminMenu.js';
 
 // Sidebar'dagi haqiqiy admin menyusi — yangi band qo'shilib, bo'limga kiritilmasa test aytadi
 const src = readFileSync(new URL('../src/components/Sidebar.jsx', import.meta.url), 'utf8');
@@ -46,4 +46,10 @@ test('saqlash foydalanuvchi bo‘yicha; buzuq xotira — standart', () => {
   assert.equal(loadMenuPrefs('u1').domain, 'wedding');
   assert.equal(loadMenuPrefs('u2').view, 'grid');
   assert.equal(loadMenuPrefs('u3').quick.lokma.length, 4);
+});
+
+test('unreadTotal: server javobi { chats, totalUnread }', () => {
+  assert.equal(unreadTotal({ chats: [], totalUnread: 3 }), 3);
+  assert.equal(unreadTotal(undefined), 0);
+  assert.equal(unreadTotal([]), 0);
 });

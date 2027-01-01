@@ -76,3 +76,6 @@ export function loadMenuPrefs(userId) {
 export function saveMenuPrefs(userId, prefs) {
   try { localStorage.setItem(key(userId), JSON.stringify(prefs)); } catch { /* bloklangan */ }
 }
+
+// GET /admin/support javobi: { chats, totalUnread }
+export const unreadTotal = (res) => Number(res?.totalUnread) || 0;

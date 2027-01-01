@@ -14,7 +14,7 @@ def api(route):
     body = []
     if path.startswith('/auth'): body = user
     elif path == '/admin/orders/live': body = [{'restaurantId': 'r', 'status': 'accepted'}] * 17
-    elif path.startswith('/admin/support'): body = [{'_id': 'c', 'unreadCount': 2, 'messages': []}]
+    elif path.startswith('/admin/support'): body = {'chats': [{'_id': 'c', 'unreadCount': 2}], 'totalUnread': 2}
     elif path == '/districts': body = {'districts': []}
     route.fulfill(json=body)
 
@@ -46,6 +46,10 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: m.type == 'error' and 'Failed to load' not in m.text and 'socket' not in m.text.lower() and errors.append(m.text))
     menu = page.locator('[data-testid=admin-menu]')
+    head = page.locator('header [data-testid=bell-count]')
+    head.wait_for(timeout=10000)
+    check('tepadagi qo‘ng‘iroqda son 2', head.inner_text() == '2')
+    page.screenshot(path=f'{OUT}/bell.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 120})
     def open_menu():
         page.get_by_role('button', name='Menyu', exact=True).click(); menu.wait_for(); page.wait_for_timeout(350)
     open_menu()
@@ -54,7 +58,7 @@ with sync_playwright() as p:
     routes = menu.locator('[data-category] [data-menu]').evaluate_all('els => els.map(e => e.dataset.menu)')
     check(f'barcha bandlar bo‘limlarda ({len(routes)})', len(routes) >= 30 and len(set(routes)) == len(routes))
     check('17 ta buyurtma belgisi', '17' in menu.locator('[data-quick="/orders"]').inner_text())
-    check('qo‘ng‘iroqda qizil nuqta', menu.locator('[data-testid=bell-dot]').count() == 1)
+    check('qo‘ng‘iroqda o‘qilmagan xabarlar soni', menu.locator('[data-testid=bell-count]').inner_text() == '2')
     check('har bir band ≥48px', menu.locator('[data-category] [data-menu]').evaluate_all('els => els.every(e => e.offsetHeight >= 48)'))
     check('gorizontal toshmaydi', menu.evaluate("m => [...m.querySelectorAll('*')].every(e => e.getBoundingClientRect().right <= 391)"))
 

@@ -5,7 +5,8 @@ import { useAuth } from "@/store/auth";
 import { adminApi } from "@/api";
 import { confirm } from "@/components/ui/confirm";
 import { AdminMenu } from "@/components/AdminMenu";
-import { getSocket } from "@/lib/socket";
+import { getSocket, joinAdmin } from "@/lib/socket";
+import { unreadTotal } from "@/lib/adminMenu";
 import { useOwnerInbox } from "@/store/ownerInbox";
 import { OwnerBell } from "@/pages/owner/inbox/OwnerBell";
 import { useStoppedCount } from "@/hooks/useStoppedCount";
@@ -329,14 +330,23 @@ const [unread,setUnread]=useState(0);
 useEffect(()=>{
   if (!canSupport) return undefined;
   let alive = true;
-  const pull = () => adminApi.getSupportChats(false)
-    .then((list)=>{ if (alive) setUnread((Array.isArray(list) ? list : []).filter((c)=>c.unreadCount>0).length); })
-    .catch(()=>{});
+  let seq = 0; // eski so'rov javobi yangisini bosib ketmasin
+  const pull = () => {
+    const mine = ++seq;
+    adminApi.getSupportChats(false)
+      .then((res)=>{ if (alive && mine === seq) setUnread(unreadTotal(res)); })
+      .catch(()=>{});
+  };
   pull();
+  // Admin xonasi: busiz xabar hodisalari faqat ayrim sahifalar ochilgandan keyin kelardi
+  joinAdmin();
   const socket = getSocket();
-  const events = ["support:message","support:read","support:changed","support:resolved"];
+  // "connect" va oynaga qaytish — uzilish/fonda o'tkazib yuborilgan xabarlar uchun
+  const events = ["connect","support:message","support:read","support:changed","support:resolved"];
   events.forEach((e)=>socket.on(e,pull));
-  return ()=>{ alive=false; events.forEach((e)=>socket.off(e,pull)); };
+  const onVisible = () => { if (document.visibilityState === "visible") pull(); };
+  document.addEventListener("visibilitychange", onVisible);
+  return ()=>{ alive=false; events.forEach((e)=>socket.off(e,pull)); document.removeEventListener("visibilitychange", onVisible); };
 },[canSupport, location.pathname]);
 
 // Chiqish: admin va xodimda tasdiqlash bilan (tasodifiy bosishdan himoya)
@@ -860,9 +870,9 @@ border-white/10
     {isOwner && <OwnerBell dark />}
     {/* Admin: qo'ng'iroq — mijoz xabarlari (ruxsati bor bo'lsa), avatar — to'liq menyu */}
     {isAdminLike && nav.some((i)=>i.to==="/support") && (
-      <NavLink to="/support" aria-label="Xabarlar" className="press relative flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
+      <NavLink to="/support" aria-label={`Xabarlar${unread ? `, ${unread} ta o‘qilmagan` : ""}`} className="press relative flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
         <i className="ti ti-bell text-[22px]"/>
-        {unread>0 && <span data-testid="bell-dot" className="absolute right-1.5 top-1 h-3 w-3 rounded-full border-2 border-[#4a2410] bg-[#e5282a]"/>}
+        {unread>0 && <span data-testid="bell-count" className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#4a2410] bg-[#e5282a] px-1 text-[11px] font-bold leading-none text-white">{unread>99 ? "99+" : unread}</span>}
       </NavLink>
     )}
     <button
