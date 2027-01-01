@@ -148,7 +148,7 @@ export function AdminMenu({ userId, domains, currentDomain, itemsOf, initials, t
               {domains.map((d) => (
                 <button key={d.key} type="button" role="tab" aria-selected={domain === d.key} data-domain={d.key} onClick={() => set({ domain: d.key, q: '' })}
                   className={`press flex h-11 min-w-0 items-center justify-center gap-2 rounded-2xl px-1 text-[13px] font-semibold transition-colors duration-150 ${domain === d.key ? 'bg-gradient-to-b from-[#f7a01b] to-[#ee8300] text-white shadow' : 'text-[#21180f]'}`}>
-                  <i className={`ti ${d.key === 'wedding' ? 'ti-building-castle' : 'ti-building-store'} text-xl`} />
+                  <i className={`ti ${d.key === 'wedding' ? 'ti-building-castle' : 'ti-building-store'} text-xl max-[359px]:hidden`} />
                   <span className="truncate">{d.key === 'wedding' ? 'To‘yxona' : 'Restoran / Do‘kon'}</span>
                 </button>
               ))}
