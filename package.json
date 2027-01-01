@@ -21,7 +21,8 @@
     "test:taxi-page": "node --test tests/taxiDeliveryPage.test.mjs",
     "test:app-icon-assets": "node --test tests/appIconAssets.test.mjs",
     "test:customer-list": "node --test tests/customerList.test.mjs",
-    "test:restaurants": "node --test tests/restaurantView.test.mjs"
+    "test:restaurants": "node --test tests/restaurantView.test.mjs",
+    "test:admin-menu": "node --test tests/adminMenu.test.mjs"
   },
   "dependencies": {
     "@fontsource/inter-tight": "^5.3.0",

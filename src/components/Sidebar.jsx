@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/store/auth";
+import { adminApi } from "@/api";
+import { confirm } from "@/components/ui/confirm";
+import { AdminMenu } from "@/components/AdminMenu";
+import { getSocket } from "@/lib/socket";
 import { useOwnerInbox } from "@/store/ownerInbox";
 import { OwnerBell } from "@/pages/owner/inbox/OwnerBell";
 import { useStoppedCount } from "@/hooks/useStoppedCount";
@@ -275,7 +279,7 @@ const pickDomain = (d) => {
 const isOwner = user?.role === "venue_owner";
 // Do'kon (Market) — Dine-in, zal va stol bron bo'limlari yo'q (server: isStore)
 const isStoreVenue = user?.role === "restaurant" && Boolean(restaurant?.isStore);
-const nav = (isOwner ? ownerNav : domain === "wedding" ? weddingNav : isAdminLike ? adminNav : restaurantNav)
+const allowed = (list) => list
   .filter((item) => !item.dineInOnly || dineInActive)
   .filter((item) => !(item.foodOnly && isStoreVenue))
   // Xodim (staff): faqat serverdan kelgan allowedPages ro'yxatidagi
@@ -286,6 +290,7 @@ const nav = (isOwner ? ownerNav : domain === "wedding" ? weddingNav : isAdminLik
     if (!item.page) return true;
     return user?.allowedPages?.includes(item.page);
   });
+const nav = allowed(isOwner ? ownerNav : domain === "wedding" ? weddingNav : isAdminLike ? adminNav : restaurantNav);
 
 // Mobilda pastda 4 ta, qolgani "Ko'proq" da
 const MOBILE_TABS = 4;
@@ -317,6 +322,27 @@ const moreBadge = moreNav.reduce((sum, item) => {
 const location = useLocation();
 
 const [open,setOpen]=useState(false);
+
+// O'qilmagan mijoz xabarlari — qo'ng'iroqchadagi qizil nuqta (ruxsati yo'q xodimda so'rov yuborilmaydi)
+const canSupport = isAdmin || (isStaff && Boolean(user?.allowedPages?.includes("notifications")));
+const [unread,setUnread]=useState(0);
+useEffect(()=>{
+  if (!canSupport) return undefined;
+  let alive = true;
+  const pull = () => adminApi.getSupportChats(false)
+    .then((list)=>{ if (alive) setUnread((Array.isArray(list) ? list : []).filter((c)=>c.unreadCount>0).length); })
+    .catch(()=>{});
+  pull();
+  const socket = getSocket();
+  const events = ["support:message","support:read","support:changed","support:resolved"];
+  events.forEach((e)=>socket.on(e,pull));
+  return ()=>{ alive=false; events.forEach((e)=>socket.off(e,pull)); };
+},[canSupport, location.pathname]);
+
+// Chiqish: admin va xodimda tasdiqlash bilan (tasodifiy bosishdan himoya)
+const askLogout = async () => {
+  if (await confirm({ title: "Paneldan chiqasizmi?", okText: "Chiqish", tone: "danger" })) logout();
+};
 
 
 
@@ -698,7 +724,7 @@ font-bold
 
 <button
 
-onClick={logout}
+onClick={isAdminLike ? askLogout : logout}
 
 className="
 w-full
@@ -834,8 +860,9 @@ border-white/10
     {isOwner && <OwnerBell dark />}
     {/* Admin: qo'ng'iroq — mijoz xabarlari (ruxsati bor bo'lsa), avatar — to'liq menyu */}
     {isAdminLike && nav.some((i)=>i.to==="/support") && (
-      <NavLink to="/support" aria-label="Xabarlar" className="press flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
+      <NavLink to="/support" aria-label="Xabarlar" className="press relative flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
         <i className="ti ti-bell text-[22px]"/>
+        {unread>0 && <span data-testid="bell-dot" className="absolute right-1.5 top-1 h-3 w-3 rounded-full border-2 border-[#4a2410] bg-[#e5282a]"/>}
       </NavLink>
     )}
     <button
@@ -892,7 +919,18 @@ border-white/10
 
 {/* ══════════ MOBIL: to'liq menyu ══════════ */}
 
-{open && (
+{open && isAdminLike && (
+  <AdminMenu
+    userId={user?._id || user?.login}
+    domains={isAdmin ? DOMAINS : []}
+    currentDomain={domain}
+    itemsOf={(d)=>allowed(d === "wedding" ? weddingNav : adminNav)}
+    initials={initials} title={title} subtitle={subtitle} brand={<Brand/>}
+    unread={unread} onLogout={askLogout} onClose={()=>setOpen(false)}
+  />
+)}
+
+{open && !isAdminLike && (
   <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
 
     {/* Orqa fon */}
@@ -920,12 +958,6 @@ border-white/10
           <i className="ti ti-x text-base"/>
         </button>
       </div>
-
-      {isAdmin && (
-        <div className="flex-none px-4 pb-3">
-          <DomainSwitch domain={domain} onPick={(d) => { setOpen(false); pickDomain(d); }} />
-        </div>
-      )}
 
       {/* Bandlar — bitta guruhlangan ro'yxat, orasida ingichka
           ajratgich. Ikonka ustunidan keyin boshlanadi. */}
