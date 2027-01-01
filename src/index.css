@@ -770,3 +770,8 @@ body {
 .fl-shake { animation: fl-shake 0.42s ease-in-out; }
 .fl-ring { animation: fl-ring 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .fl-shake, .fl-ring { animation: none; } }
+
+/* Bosilganda sezilarli javob (TZ: scale 0.96, 100–150ms) */
+.press { transition: transform .12s ease, filter .12s ease, background-color .2s ease; }
+.press:active:not(:disabled) { transform: scale(.96); filter: brightness(.94); }
+@media (prefers-reduced-motion: reduce) { .press, .press:active { transition: none; transform: none; } }

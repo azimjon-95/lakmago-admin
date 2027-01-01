@@ -533,15 +533,18 @@ item.badge==="transfers" && transferCount>0 &&
 
 
 /* Pastki panel bandi */
+const tabCls=(isActive)=>
+  isAdminLike
+    ? `press mx-0.5 my-1.5 flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl ${
+        isActive ? "bg-gradient-to-b from-[#9a5612] to-[#7a3f0c] text-[#ffb21a] shadow-inner" : "text-[#f3e4d2]"}`
+    : `flex-1 flex flex-col items-center justify-center gap-1 py-2 transition-opacity active:opacity-60 ${
+        isActive ? "text-brand-100" : "text-[#D9B98C]"}`;
+
 const MobileTab=({item,badge})=>(
   <NavLink
     to={item.to}
     end={item.end}
-    className={({isActive})=>
-      `flex-1 flex flex-col items-center justify-center gap-1 py-2 transition-opacity active:opacity-60 ${
-        isActive ? "text-brand-100" : "text-[#D9B98C]"
-      }`
-    }
+    className={({isActive})=>tabCls(isActive)}
   >
     <div className="relative">
       <i className={`ti ${item.icon} text-[21px]`}/>
@@ -551,7 +554,7 @@ const MobileTab=({item,badge})=>(
         </span>
       )}
     </div>
-    <span className="text-[10px] font-medium leading-none truncate max-w-[68px]">
+    <span className="text-[10px] max-[359px]:text-[8.5px] font-medium leading-none truncate max-w-[68px]">
       {item.label}
     </span>
   </NavLink>
@@ -822,17 +825,27 @@ border-white/10
 
 {/* ══════════ MOBIL: yuqori panel ══════════ */}
 
-<header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 bg-sidebar/85 backdrop-blur-xl border-b border-white/10">
+<header className={isAdminLike
+  ? "lg:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pb-2.5 pt-[calc(0.75rem+env(safe-area-inset-top))] bg-gradient-to-b from-[#3a1c0b] to-[#4a2410]"
+  : "lg:hidden sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 bg-sidebar/85 backdrop-blur-xl border-b border-white/10"}>
   <Brand/>
 
   <div className="flex items-center gap-2">
     {isOwner && <OwnerBell dark />}
+    {/* Admin: qo'ng'iroq — mijoz xabarlari (ruxsati bor bo'lsa), avatar — to'liq menyu */}
+    {isAdminLike && nav.some((i)=>i.to==="/support") && (
+      <NavLink to="/support" aria-label="Xabarlar" className="press flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white">
+        <i className="ti ti-bell text-[22px]"/>
+      </NavLink>
+    )}
     <button
       onClick={()=>setOpen(true)}
       aria-label="Menyu"
-      className="w-9 h-9 rounded-full bg-white/8 text-white flex items-center justify-center active:scale-90 transition-transform"
+      className={isAdminLike
+        ? "press flex h-11 w-11 items-center justify-center rounded-full bg-white/25 text-white"
+        : "w-9 h-9 rounded-full bg-white/8 text-white flex items-center justify-center active:scale-90 transition-transform"}
     >
-      <i className="ti ti-dots text-lg"/>
+      <i className={`ti ${isAdminLike ? "ti-user text-[22px]" : "ti-dots text-lg"}`}/>
     </button>
   </div>
 </header>
@@ -840,7 +853,9 @@ border-white/10
 
 {/* ══════════ MOBIL: pastki navigatsiya ══════════ */}
 
-<nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-sidebar/90 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+<nav className={isAdminLike
+  ? "lg:hidden fixed bottom-0 left-0 right-0 z-30 rounded-t-[24px] bg-[#4a2410] px-1.5 pb-[env(safe-area-inset-bottom)]"
+  : "lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-sidebar/90 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]"}>
   <div className="flex items-stretch">
     {primaryNav.map((item)=>(
       <MobileTab
@@ -858,7 +873,7 @@ border-white/10
     {moreNav.length>0 && (
       <button
         onClick={()=>setOpen(true)}
-        className="flex-1 flex flex-col items-center justify-center gap-1 py-2 text-[#D9B98C] active:opacity-60 transition-opacity"
+        className={tabCls(false)}
       >
         <div className="relative">
           <i className="ti ti-dots text-[21px]"/>

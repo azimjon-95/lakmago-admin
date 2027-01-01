@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { fmtMeters } from '@/lib/distance';
 import { adminApi } from '@/api';
 import { getSocket, joinAdmin } from '@/lib/socket';
@@ -20,14 +21,17 @@ export function OrdersMonitorPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('live'); // live | all
   const socketRef = useRef(null);
+  // /orders?restaurant=<id> — Muassasalar kartasidagi «Buyurtmalar» tugmasi shu filtr bilan ochadi
+  const [params, setParams] = useSearchParams();
+  const restaurantId = params.get('restaurant') || '';
 
   const load = useCallback(async () => {
     try {
-      const data = filter === 'live' ? await adminApi.getLiveOrders() : await adminApi.getOrders('?limit=100');
+      const data = filter === 'live' ? await adminApi.getLiveOrders() : await adminApi.getOrders(`?limit=100${restaurantId ? `&restaurantId=${encodeURIComponent(restaurantId)}` : ''}`);
       setOrders(data);
     } catch { /* ignore */ }
     finally { setLoading(false); }
-  }, [filter]);
+  }, [filter, restaurantId]);
 
   useEffect(() => { setLoading(true); load(); }, [load]);
 
@@ -70,7 +74,8 @@ export function OrdersMonitorPage() {
 
   // groupId bo'yicha guruhlash (bitta mijoz buyurtmasi = bir necha restoran)
   const groups = {};
-  orders.forEach((o) => {
+  const shown = restaurantId ? orders.filter((o) => String(o.restaurantId?._id || o.restaurantId) === restaurantId) : orders;
+  shown.forEach((o) => {
     const g = o.groupId || o._id;
     if (!groups[g]) groups[g] = [];
     groups[g].push(o);
@@ -93,6 +98,13 @@ export function OrdersMonitorPage() {
           </span>
         </div>
       </div>
+
+      {restaurantId && (
+        <button type="button" onClick={() => setParams({}, { replace: true })} data-testid="orders-restaurant-filter"
+          className="press mb-4 flex h-11 items-center gap-2 rounded-full border border-brand-400 bg-brand-50 px-4 text-sm font-medium text-ink">
+          <span className="max-w-[60vw] truncate">{shown[0]?.restaurantName || 'Tanlangan muassasa'}</span><i className="ti ti-x" />
+        </button>
+      )}
 
       {loading ? (
         <div className="text-muted text-sm py-10 text-center">Yuklanmoqda...</div>
